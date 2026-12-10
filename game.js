@@ -7,7 +7,7 @@ const categories = [
 ];
 
 const wordBank = [
-  "OCTOPUS", "PLANET", "GALAXY", "PUZZLE", "COMPASS", "HORIZON", "JUNGLE",
+  "OCTO", "PLANET", "GALAXY", "PUZZLE", "COMPASS", "HORIZON", "JUNGLE",
   "VOLCANO", "MYSTERY", "THUNDER", "CRYSTAL", "ORBIT", "ROCKET", "ISLAND",
   "PYRAMID", "SHADOW", "ANCIENT", "CURIOUS", "WHISPER", "ADVENTURE"
 ];

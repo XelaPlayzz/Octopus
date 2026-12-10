@@ -1,6 +1,6 @@
-# Octopus
+# Octo
 
-Octopus is a small, Jeopardy-style daily quiz that runs in a browser with no build step or dependencies.
+Octo is a small, Jeopardy-style daily quiz that runs in a browser with no build step or dependencies.
 
 ## Play
 
