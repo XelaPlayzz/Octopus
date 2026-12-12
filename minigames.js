@@ -109,7 +109,7 @@ const fighterRoster = [
     heavyDamage: 19,
     lightRange: 98,
     heavyRange: 132,
-    colors: { primary: "#354653", secondary: "#c77a3f", accent: "#f5c46e", skin: "#bd896c" }
+    colors: { primary: "#203d59", secondary: "#e4773e", accent: "#ffd166", skin: "#bd896c" }
   },
   {
     id: "switchback",
@@ -121,7 +121,7 @@ const fighterRoster = [
     heavyDamage: 16,
     lightRange: 108,
     heavyRange: 142,
-    colors: { primary: "#34474a", secondary: "#765261", accent: "#9bd5c5", skin: "#c58d70" }
+    colors: { primary: "#173d4d", secondary: "#13a89e", accent: "#9fffe0", skin: "#c58d70" }
   },
   {
     id: "glassline",
@@ -133,7 +133,7 @@ const fighterRoster = [
     heavyDamage: 21,
     lightRange: 94,
     heavyRange: 126,
-    colors: { primary: "#394457", secondary: "#71639a", accent: "#c5b7f0", skin: "#c28d73" }
+    colors: { primary: "#2b315d", secondary: "#8064d8", accent: "#72e0ff", skin: "#c28d73" }
   },
   {
     id: "morrow",
@@ -145,7 +145,7 @@ const fighterRoster = [
     heavyDamage: 17,
     lightRange: 102,
     heavyRange: 128,
-    colors: { primary: "#493842", secondary: "#a95854", accent: "#f0a878", skin: "#a97861" }
+    colors: { primary: "#512d49", secondary: "#d84e68", accent: "#ffc46b", skin: "#a97861" }
   }
 ];
 
@@ -1392,10 +1392,10 @@ function drawFighterArena(context, state, now) {
     context.fillRect(0, 0, 960, 400);
     context.textAlign = "center";
     context.fillStyle = "#f3d9a1";
-    context.font = "700 13px sans-serif";
+    context.font = "800 13px Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif";
     context.fillText("ROOFTOP SHOWDOWN", 480, 184);
     context.fillStyle = "#f7f3e8";
-    context.font = "900 36px Georgia, serif";
+    context.font = "900 36px Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif";
     context.fillText("ENGAGE", 480, 226);
     context.restore();
   }
@@ -1404,7 +1404,7 @@ function drawFighterArena(context, state, now) {
     context.fillStyle = "rgb(5 10 16 / 48%)";
     context.fillRect(0, 0, 960, 400);
     context.fillStyle = "#f4dfb7";
-    context.font = "700 30px Georgia, serif";
+    context.font = "900 30px Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif";
     context.textAlign = "center";
     context.fillText(playerWonFighterRound(state) ? "ROOFTOP HELD" : "ROUND OVER", 480, 190);
     context.font = "12px sans-serif";
@@ -1419,17 +1419,23 @@ function playerWonFighterRound(state) {
 
 function drawFighterCity(context, now) {
   const sky = context.createLinearGradient(0, 0, 0, 340);
-  sky.addColorStop(0, "#091522");
-  sky.addColorStop(0.58, "#182b3a");
-  sky.addColorStop(1, "#654b48");
+  sky.addColorStop(0, "#080f27");
+  sky.addColorStop(0.52, "#1c2b5b");
+  sky.addColorStop(0.83, "#713d69");
+  sky.addColorStop(1, "#db7255");
   context.fillStyle = sky;
   context.fillRect(0, 0, 960, 400);
 
   const glow = context.createRadialGradient(690, 235, 8, 690, 235, 260);
-  glow.addColorStop(0, "rgb(223 139 93 / 24%)");
-  glow.addColorStop(1, "rgb(223 139 93 / 0%)");
+  glow.addColorStop(0, "rgb(255 160 91 / 39%)");
+  glow.addColorStop(1, "rgb(255 107 115 / 0%)");
   context.fillStyle = glow;
   context.fillRect(420, 0, 540, 340);
+  const coolGlow = context.createRadialGradient(170, 230, 4, 170, 230, 235);
+  coolGlow.addColorStop(0, "rgb(32 205 232 / 18%)");
+  coolGlow.addColorStop(1, "rgb(32 205 232 / 0%)");
+  context.fillStyle = coolGlow;
+  context.fillRect(0, 0, 430, 340);
 
   const buildings = [
     [0, 92, 176], [105, 78, 126], [197, 118, 205], [326, 77, 148],
@@ -1438,23 +1444,27 @@ function drawFighterCity(context, now) {
   for (let building = 0; building < buildings.length; building++) {
     const [x, width, height] = buildings[building];
     const top = 315 - height;
-    context.fillStyle = building % 2 ? "#111e29" : "#0d1924";
+    context.fillStyle = building % 2 ? "#111a32" : "#0e172d";
     context.fillRect(x, top, width, height + 12);
-    context.fillStyle = "rgb(214 164 112 / 24%)";
     for (let row = 0; row < Math.floor(height / 25); row++) {
       for (let column = 0; column < Math.floor(width / 18); column++) {
         if ((row * 3 + column * 5 + building) % 4 !== 0) {
+          context.fillStyle = (row + column + building) % 3 === 0
+            ? "rgb(255 184 102 / 46%)"
+            : (row + column) % 2
+              ? "rgb(79 218 236 / 34%)"
+              : "rgb(236 105 170 / 31%)";
           context.fillRect(x + 9 + column * 18, top + 12 + row * 25, 5, 9);
         }
       }
     }
   }
 
-  context.fillStyle = "#101820";
+  context.fillStyle = "#101426";
   context.fillRect(0, 325, 960, 75);
-  context.fillStyle = "#28333a";
+  context.fillStyle = "#39415a";
   context.fillRect(0, 324, 960, 3);
-  context.strokeStyle = "rgb(202 153 126 / 18%)";
+  context.strokeStyle = "rgb(121 188 230 / 24%)";
   context.lineWidth = 1;
   for (let line = 0; line < 16; line++) {
     const x = line * 71 - 60;
@@ -1463,7 +1473,19 @@ function drawFighterCity(context, now) {
     context.lineTo(x, 400);
     context.stroke();
   }
-  context.strokeStyle = "rgb(164 194 203 / 24%)";
+  for (let reflection = 0; reflection < 18; reflection++) {
+    const x = (reflection * 83 + 17) % 960;
+    context.strokeStyle = reflection % 3 === 0
+      ? "rgb(255 166 112 / 24%)"
+      : reflection % 2
+        ? "rgb(72 215 235 / 19%)"
+        : "rgb(224 94 170 / 18%)";
+    context.beginPath();
+    context.moveTo(x, 340 + reflection % 4 * 8);
+    context.lineTo(x + 28 + reflection % 5 * 9, 342 + reflection % 4 * 8);
+    context.stroke();
+  }
+  context.strokeStyle = "rgb(178 221 255 / 33%)";
   for (let drop = 0; drop < 44; drop++) {
     const x = (drop * 137 + now * (0.03 + drop % 3 * 0.008)) % 960;
     const y = (drop * 53 + now * (0.12 + drop % 4 * 0.025)) % 320;
@@ -1500,6 +1522,15 @@ function drawFighterCharacter(context, fighter, now) {
   const colors = fighter.colors;
   const hurt = now < fighter.hitUntil;
   const crouch = fighter.blocking ? 6 : 0;
+  const aura = context.createRadialGradient(0, -89, 8, 0, -89, 102);
+  aura.addColorStop(0, colors.accent);
+  aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+  context.globalAlpha = 0.22;
+  context.fillStyle = aura;
+  context.beginPath();
+  context.ellipse(0, -89, 54, 100, 0, 0, Math.PI * 2);
+  context.fill();
+  context.globalAlpha = 1;
 
   context.lineCap = "round";
   context.lineJoin = "round";
