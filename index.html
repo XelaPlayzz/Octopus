@@ -16,9 +16,12 @@
           <span>OCTO<span class="brand-period">.</span></span>
         </a>
         <p class="edition"><span class="live-dot" aria-hidden="true"></span> DAILY EDITION <span id="today"></span></p>
-        <div class="score-card" aria-live="polite">
-          <span class="score-label">YOUR SCORE</span>
-          <strong id="score">0</strong>
+        <div class="topbar-actions">
+          <button id="unlimited-button" class="edition-button" type="button">UNLIMITED · $5</button>
+          <div class="score-card" aria-live="polite">
+            <span class="score-label">YOUR SCORE</span>
+            <strong id="score">0</strong>
+          </div>
         </div>
       </header>
 
@@ -26,6 +29,7 @@
         <p class="eyebrow">A FRESH BOARD, EVERY DAY</p>
         <h1>Pick a category.<br><span>Make your play.</span></h1>
         <p class="intro-copy">Choose a point value, solve the clue, and see how high you can score. Your board refreshes daily.</p>
+        <button id="new-board-button" class="new-board-button" type="button" hidden>START A NEW UNLIMITED BOARD <span aria-hidden="true">→</span></button>
         <div class="progress-wrap">
           <div class="progress-label"><span>DAILY BOARD</span><span id="progress-text">0 / 25 PLAYED</span></div>
           <div class="progress-track" role="progressbar" aria-label="Clues played" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0">
@@ -35,8 +39,9 @@
       </section>
 
       <section class="board-section" aria-label="Daily quiz board">
-        <div id="board" class="board"></div>
-        <p class="board-note"><span aria-hidden="true">✦</span> Five categories. Five clues each. No two daily editions are alike.</p>
+        <p id="board-status" class="board-note" role="status">Loading today's word list…</p>
+        <div id="board" class="board" hidden></div>
+        <p class="board-note"><span aria-hidden="true">✦</span> Five categories chosen from a growing pool. Five clues each. The mix changes daily.</p>
       </section>
 
       <footer>

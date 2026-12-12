@@ -72,6 +72,20 @@ button { color: inherit; }
 .edition { display: flex; align-items: center; gap: 9px; color: var(--muted); }
 .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px rgb(183 243 107 / 60%); }
 
+.topbar-actions { display: flex; align-items: center; gap: 14px; }
+.edition-button {
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid #516e54;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--mint);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .07em;
+}
+.edition-button.unlocked { border-color: var(--mint); background: rgb(183 243 107 / 8%); }
 .score-card { display: grid; justify-items: end; gap: 2px; min-width: 85px; }
 .score-label { color: var(--muted); }
 .score-card strong { color: var(--mint); font-size: 23px; line-height: 1.1; }
@@ -81,6 +95,8 @@ button { color: inherit; }
 h1 { margin: 0; font-size: clamp(42px, 6vw, 66px); line-height: .99; letter-spacing: -.055em; }
 h1 span { color: var(--mint); }
 .intro-copy { max-width: 390px; margin: 18px 0 29px; color: #a4b0ae; font-size: 15px; line-height: 1.65; }
+.new-board-button { min-height: 42px; margin: -12px 0 29px; padding: 0 15px; border: 0; border-radius: 7px; background: var(--mint); color: #132018; cursor: pointer; font-size: 10px; font-weight: 800; letter-spacing: .07em; }
+.new-board-button span { padding-left: 7px; font-size: 15px; }
 
 .progress-wrap { max-width: 390px; }
 .progress-label { display: flex; justify-content: space-between; margin-bottom: 9px; color: var(--muted); font-size: 9px; }
@@ -93,6 +109,7 @@ h1 span { color: var(--mint); }
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 9px;
 }
+.board[hidden] { display: none; }
 
 .category {
   display: grid;
@@ -177,8 +194,8 @@ dialog h2 { margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: u
   .score-card { min-width: 60px; }
   .score-card strong { font-size: 20px; }
   .intro { padding-top: 48px; }
-  .board { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
-  .category { min-height: 66px; padding: 7px 3px; font-size: 9px; overflow-wrap: anywhere; }
+  .board { gap: 5px; }
+  .category { min-height: 66px; padding: 7px 3px; font-size: 10px; overflow-wrap: anywhere; }
   .clue-button { min-height: 60px; font-size: 16px; }
   footer { flex-direction: column; gap: 7px; }
 }
