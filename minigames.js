@@ -21,11 +21,15 @@ const blackjackDealerScore = document.querySelector("#blackjack-dealer-score");
 const blackjackHitButton = document.querySelector("#blackjack-hit");
 const blackjackStandButton = document.querySelector("#blackjack-stand");
 const pokerStatus = document.querySelector("#poker-status");
-const pokerPlayerCards = document.querySelector("#poker-player-cards");
-const pokerDealerCards = document.querySelector("#poker-dealer-cards");
-const pokerPlayerRank = document.querySelector("#poker-player-rank");
-const pokerDealerRank = document.querySelector("#poker-dealer-rank");
-const pokerDrawButton = document.querySelector("#poker-draw");
+const pokerSeats = document.querySelector("#poker-seats");
+const pokerCommunity = document.querySelector("#poker-community-cards");
+const pokerPot = document.querySelector("#poker-pot");
+const pokerStageLabel = document.querySelector("#poker-stage");
+const pokerActions = document.querySelector("#poker-actions");
+const pokerFoldButton = document.querySelector("#poker-fold");
+const pokerCallButton = document.querySelector("#poker-call");
+const pokerRaiseButton = document.querySelector("#poker-raise");
+const pokerNextHandButton = document.querySelector("#poker-next-hand");
 const solitaireStatus = document.querySelector("#solitaire-status");
 const solitaireStockButton = document.querySelector("#solitaire-stock");
 const solitaireWaste = document.querySelector("#solitaire-waste");
@@ -59,12 +63,23 @@ let blackjackPlayer = [];
 let blackjackDealer = [];
 let blackjackFinished = true;
 let pokerDeck = [];
-let pokerPlayer = [];
-let pokerDealer = [];
-let pokerDiscards = new Set();
-let pokerFinished = true;
+let pokerPlayers = [];
+let pokerCommunityCards = [];
+let pokerStage = "idle";
+let pokerButtonIndex = 0;
+let pokerSmallBlindIndex = -1;
+let pokerBigBlindIndex = -1;
+let pokerCurrentActor = -1;
+let pokerCurrentBet = 0;
+let pokerMinRaise = 50;
+let pokerActed = new Set();
+let pokerHandNumber = 0;
+let pokerBotTimer = null;
+let pokerStarted = false;
+let pokerRevealHands = false;
 let solitaireState = null;
 let solitaireSelection = null;
+const pokerBotNames = ["Dusty", "Calamity", "Doc Holliday", "Sundance", "Belle", "Cactus Jack", "Red River", "Rattlesnake"];
 
 const playingCardSuits = [
   { name: "spades", symbol: "♠", color: "black" },
@@ -85,9 +100,11 @@ document.querySelector("#blackjack-new-round").addEventListener("click", startBl
 document.querySelector("#blackjack-hit").addEventListener("click", hitBlackjack);
 document.querySelector("#blackjack-stand").addEventListener("click", standBlackjack);
 document.querySelector("#blackjack-exit-button").addEventListener("click", returnToLibrary);
-document.querySelector("#poker-start-button").addEventListener("click", startPokerHand);
-document.querySelector("#poker-new-hand").addEventListener("click", startPokerHand);
-document.querySelector("#poker-draw").addEventListener("click", drawPoker);
+document.querySelector("#poker-start-button").addEventListener("click", startPokerTable);
+document.querySelector("#poker-next-hand").addEventListener("click", dealNextPokerHand);
+document.querySelector("#poker-fold").addEventListener("click", () => makePlayerPokerAction("fold"));
+document.querySelector("#poker-call").addEventListener("click", () => makePlayerPokerAction("call"));
+document.querySelector("#poker-raise").addEventListener("click", () => makePlayerPokerAction("raise"));
 document.querySelector("#poker-exit-button").addEventListener("click", returnToLibrary);
 document.querySelector("#solitaire-start-button").addEventListener("click", startSolitaireGame);
 document.querySelector("#solitaire-new-game").addEventListener("click", startSolitaireGame);
@@ -134,13 +151,15 @@ function showGame(panel, focusSelector, returnSelector) {
 
 function returnToLibrary(restoreFocus = true) {
   clearRevealTimer();
+  clearPokerBotTimer();
   cards = [];
   firstCard = null;
   moves = 0;
   matchedPairs = 0;
   boardLocked = false;
   blackjackFinished = true;
-  pokerFinished = true;
+  pokerStarted = false;
+  pokerCurrentActor = -1;
   solitaireSelection = null;
   for (const panel of gamePanels) panel.hidden = true;
   minigameLibrary.hidden = false;
@@ -382,78 +401,461 @@ function renderBlackjack() {
   blackjackStandButton.disabled = blackjackFinished;
 }
 
-function startPokerHand() {
-  pokerDeck = createShuffledDeck();
-  pokerPlayer = Array.from({ length: 5 }, () => pokerDeck.pop());
-  pokerDealer = Array.from({ length: 5 }, () => pokerDeck.pop());
-  pokerDiscards = new Set();
-  pokerFinished = false;
-  pokerStatus.textContent = "Select up to three cards to discard, then draw.";
-  renderPoker();
+function startPokerTable() {
+  clearPokerBotTimer();
+  pokerPlayers = [
+    { id: 0, name: "You", isHuman: true, stack: 5000 },
+    ...pokerBotNames.map((name, index) => ({ id: index + 1, name, isHuman: false, stack: 5000 }))
+  ];
+  pokerHandNumber = 0;
+  pokerButtonIndex = 0;
+  pokerStarted = true;
   showGame(pokerGame, "#poker-title", "#poker-start-button");
+  beginPokerHand(false);
 }
 
-function togglePokerDiscard(index) {
-  if (pokerFinished) return;
-  if (pokerDiscards.has(index)) {
-    pokerDiscards.delete(index);
-  } else if (pokerDiscards.size < 3) {
-    pokerDiscards.add(index);
-  } else {
-    pokerStatus.textContent = "You can discard up to three cards.";
+function dealNextPokerHand() {
+  if (pokerPlayers[0]?.stack <= 0 || pokerPlayers.filter((player) => player.stack > 0).length < 2) {
+    startPokerTable();
     return;
   }
-  pokerStatus.textContent = pokerDiscards.size
-    ? `${pokerDiscards.size} card${pokerDiscards.size === 1 ? "" : "s"} selected. Draw when ready.`
-    : "Select up to three cards to discard, then draw.";
-  renderPoker();
+  beginPokerHand(true);
 }
 
-function drawPoker() {
-  if (pokerFinished) return;
-  pokerPlayer = pokerPlayer.map((card, index) => pokerDiscards.has(index) ? pokerDeck.pop() : card);
-  const dealerDiscards = chooseDealerDiscards(pokerDealer);
-  pokerDealer = pokerDealer.map((card, index) => dealerDiscards.has(index) ? pokerDeck.pop() : card);
+function beginPokerHand(rotateButton) {
+  clearPokerBotTimer();
+  if (rotateButton) {
+    const nextButton = nextActivePokerSeat(pokerButtonIndex);
+    if (nextButton !== null) pokerButtonIndex = nextButton;
+  }
+  pokerHandNumber += 1;
+  pokerDeck = createShuffledDeck();
+  pokerCommunityCards = [];
+  pokerCurrentActor = -1;
+  pokerCurrentBet = 0;
+  pokerMinRaise = 50;
+  pokerActed = new Set();
+  pokerRevealHands = false;
+  pokerStage = "preflop";
 
-  const playerHandRank = evaluatePokerHand(pokerPlayer);
-  const dealerHandRank = evaluatePokerHand(pokerDealer);
-  const outcome = comparePokerHands(playerHandRank, dealerHandRank);
-  pokerFinished = true;
-  pokerStatus.textContent = outcome > 0
-    ? `You win with ${playerHandRank.name}! Dealer had ${dealerHandRank.name}.`
-    : outcome < 0
-      ? `Dealer wins with ${dealerHandRank.name}. Your hand was ${playerHandRank.name}.`
-      : `It's a tie: both hands have ${playerHandRank.name}.`;
-  renderPoker();
+  for (const player of pokerPlayers) {
+    player.holeCards = [];
+    player.streetBet = 0;
+    player.committed = 0;
+    player.folded = player.stack === 0;
+    player.allIn = false;
+    player.lastAction = player.folded ? "Busted" : "";
+    player.handRank = null;
+  }
+
+  const activePlayers = pokerPlayers.filter((player) => !player.folded);
+  if (activePlayers.length < 2) {
+    startPokerTable();
+    return;
+  }
+
+  for (let round = 0; round < 2; round++) {
+    for (let offset = 1; offset <= pokerPlayers.length; offset++) {
+      const player = pokerPlayers[(pokerButtonIndex + offset) % pokerPlayers.length];
+      if (!player.folded) player.holeCards.push(pokerDeck.pop());
+    }
+  }
+
+  let firstPreflopActor;
+  if (activePlayers.length === 2) {
+    pokerSmallBlindIndex = pokerButtonIndex;
+    pokerBigBlindIndex = nextActivePokerSeat(pokerButtonIndex);
+    firstPreflopActor = pokerButtonIndex;
+  } else {
+    pokerSmallBlindIndex = nextActivePokerSeat(pokerButtonIndex);
+    pokerBigBlindIndex = nextActivePokerSeat(pokerSmallBlindIndex);
+    firstPreflopActor = nextActivePokerSeat(pokerBigBlindIndex);
+  }
+  postPokerBlind(pokerSmallBlindIndex, 25);
+  postPokerBlind(pokerBigBlindIndex, 50);
+  pokerCurrentBet = Math.max(...pokerPlayers.map((player) => player.streetBet));
+  pokerActions.hidden = false;
+  pokerNextHandButton.hidden = true;
+  pokerStatus.textContent = `Hand ${pokerHandNumber}: blinds are posted.`;
+  startPokerAction(firstPreflopActor);
 }
 
-function renderPoker() {
-  const dealerFragment = document.createDocumentFragment();
-  pokerDealer.forEach((card, index) => {
-    dealerFragment.append(createPlayingCardElement(card, { hidden: !pokerFinished }));
-  });
-  pokerDealerCards.replaceChildren(dealerFragment);
+function nextActivePokerSeat(afterIndex) {
+  return nextPokerSeat(afterIndex, (player) => player.stack > 0);
+}
 
-  const playerFragment = document.createDocumentFragment();
-  pokerPlayer.forEach((card, index) => {
-    const selected = pokerDiscards.has(index);
-    playerFragment.append(createPlayingCardElement(card, {
-      interactive: true,
-      disabled: pokerFinished,
-      selected,
-      label: `${cardName(card)}${selected ? ", selected to discard" : ", select to discard"}`,
-      onClick: () => togglePokerDiscard(index)
-    }));
-  });
-  pokerPlayerCards.replaceChildren(playerFragment);
+function nextPokerSeat(afterIndex, predicate) {
+  for (let offset = 1; offset <= pokerPlayers.length; offset++) {
+    const index = (afterIndex + offset + pokerPlayers.length) % pokerPlayers.length;
+    if (predicate(pokerPlayers[index])) return index;
+  }
+  return null;
+}
 
-  pokerPlayerRank.textContent = pokerFinished
-    ? evaluatePokerHand(pokerPlayer).name
-    : pokerDiscards.size
-      ? `${pokerDiscards.size} selected`
-      : "Choose cards to hold";
-  pokerDealerRank.textContent = pokerFinished ? evaluatePokerHand(pokerDealer).name : "Hidden hand";
-  pokerDrawButton.disabled = pokerFinished;
+function postPokerBlind(index, amount) {
+  const player = pokerPlayers[index];
+  const paid = payPokerChips(player, amount);
+  player.lastAction = `Posts ${formatPokerChips(paid)}`;
+}
+
+function payPokerChips(player, amount) {
+  const paid = Math.min(player.stack, amount);
+  player.stack -= paid;
+  player.streetBet += paid;
+  player.committed += paid;
+  player.allIn = player.stack === 0;
+  return paid;
+}
+
+function startPokerAction(firstIndex) {
+  const actionablePlayers = pokerPlayers.filter((player) => !player.folded && !player.allIn);
+  if (actionablePlayers.length <= 1) {
+    runOutPokerBoard();
+    return;
+  }
+  const afterIndex = (firstIndex - 1 + pokerPlayers.length) % pokerPlayers.length;
+  pokerCurrentActor = nextPokerSeat(afterIndex, (player) => !player.folded && !player.allIn);
+  if (pokerCurrentActor === null) {
+    runOutPokerBoard();
+    return;
+  }
+  pokerStatus.textContent = pokerCurrentActor === 0
+    ? pokerPromptForPlayer()
+    : `${pokerPlayers[pokerCurrentActor].name} is thinking...`;
+  renderPokerTable();
+  if (pokerCurrentActor !== 0) schedulePokerBotAction();
+}
+
+function pokerPromptForPlayer() {
+  const callAmount = Math.max(0, pokerCurrentBet - pokerPlayers[0].streetBet);
+  return callAmount
+    ? `Your turn. Call ${formatPokerChips(Math.min(callAmount, pokerPlayers[0].stack))}, raise, or fold.`
+    : "Your turn. Check or raise.";
+}
+
+function makePlayerPokerAction(action) {
+  if (pokerStage === "settled" || pokerCurrentActor !== 0) return;
+  applyPokerAction(0, action);
+  continuePokerHand();
+}
+
+function applyPokerAction(index, action) {
+  const player = pokerPlayers[index];
+  if (action === "fold") {
+    player.folded = true;
+    player.lastAction = "Folds";
+    pokerActed.add(index);
+    return;
+  }
+
+  if (action === "call") {
+    const owed = Math.max(0, pokerCurrentBet - player.streetBet);
+    const paid = payPokerChips(player, owed);
+    player.lastAction = paid
+      ? player.allIn ? `Calls all-in ${formatPokerChips(paid)}` : `Calls ${formatPokerChips(paid)}`
+      : "Checks";
+    pokerActed.add(index);
+    return;
+  }
+
+  if (action === "raise") {
+    const raiseTo = pokerCurrentBet + pokerMinRaise;
+    const amountToPay = raiseTo - player.streetBet;
+    if (amountToPay > player.stack) return;
+    const raiseSize = raiseTo - pokerCurrentBet;
+    payPokerChips(player, amountToPay);
+    pokerCurrentBet = raiseTo;
+    pokerMinRaise = raiseSize;
+    player.lastAction = `Raises to ${formatPokerChips(raiseTo)}`;
+    pokerActed = new Set([index]);
+  }
+}
+
+function continuePokerHand() {
+  const contenders = pokerPlayers.filter((player) => !player.folded && player.holeCards.length);
+  if (contenders.length === 1) {
+    awardPokerPotToLastPlayer(contenders[0]);
+    return;
+  }
+  if (isPokerBettingRoundComplete()) {
+    advancePokerStreet();
+    return;
+  }
+
+  const nextActor = nextPokerSeat(pokerCurrentActor, (player) => !player.folded && !player.allIn);
+  if (nextActor === null) {
+    advancePokerStreet();
+    return;
+  }
+  pokerCurrentActor = nextActor;
+  pokerStatus.textContent = pokerCurrentActor === 0
+    ? pokerPromptForPlayer()
+    : `${pokerPlayers[pokerCurrentActor].name} is thinking...`;
+  renderPokerTable();
+  if (pokerCurrentActor !== 0) schedulePokerBotAction();
+}
+
+function isPokerBettingRoundComplete() {
+  const actionablePlayers = pokerPlayers.filter((player) => !player.folded && !player.allIn);
+  return actionablePlayers.length <= 1
+    || actionablePlayers.every((player) => pokerActed.has(player.id) && player.streetBet === pokerCurrentBet);
+}
+
+function advancePokerStreet() {
+  const contenders = pokerPlayers.filter((player) => !player.folded && player.holeCards.length);
+  if (contenders.length === 1) {
+    awardPokerPotToLastPlayer(contenders[0]);
+    return;
+  }
+  if (pokerStage === "river") {
+    settlePokerShowdown();
+    return;
+  }
+
+  revealPokerStreet();
+  for (const player of pokerPlayers) player.streetBet = 0;
+  pokerCurrentBet = 0;
+  pokerMinRaise = 50;
+  pokerActed = new Set();
+  const actionablePlayers = pokerPlayers.filter((player) => !player.folded && !player.allIn);
+  if (actionablePlayers.length <= 1) {
+    runOutPokerBoard();
+    return;
+  }
+  const firstPostflopActor = nextActivePokerSeat(pokerButtonIndex);
+  startPokerAction(firstPostflopActor);
+}
+
+function revealPokerStreet() {
+  pokerDeck.pop();
+  if (pokerStage === "preflop") {
+    pokerCommunityCards.push(pokerDeck.pop(), pokerDeck.pop(), pokerDeck.pop());
+    pokerStage = "flop";
+  } else if (pokerStage === "flop") {
+    pokerCommunityCards.push(pokerDeck.pop());
+    pokerStage = "turn";
+  } else if (pokerStage === "turn") {
+    pokerCommunityCards.push(pokerDeck.pop());
+    pokerStage = "river";
+  }
+}
+
+function runOutPokerBoard() {
+  while (pokerStage !== "river") revealPokerStreet();
+  settlePokerShowdown();
+}
+
+function schedulePokerBotAction() {
+  clearPokerBotTimer();
+  pokerBotTimer = window.setTimeout(() => {
+    pokerBotTimer = null;
+    if (pokerStage === "settled" || pokerCurrentActor < 0) return;
+    const actor = pokerPlayers[pokerCurrentActor];
+    if (!actor || actor.isHuman || actor.folded || actor.allIn) return;
+    const action = choosePokerBotAction(actor);
+    applyPokerAction(actor.id, action);
+    continuePokerHand();
+  }, 420);
+}
+
+function clearPokerBotTimer() {
+  if (pokerBotTimer !== null) {
+    window.clearTimeout(pokerBotTimer);
+    pokerBotTimer = null;
+  }
+}
+
+function choosePokerBotAction(player) {
+  const strength = pokerHandStrength(player);
+  const callAmount = Math.max(0, pokerCurrentBet - player.streetBet);
+  const canRaise = player.stack >= callAmount + pokerMinRaise;
+  if (callAmount && (strength < 0.22 || (callAmount > 5 * 50 && strength < 0.48)) && Math.random() < 0.78) {
+    return "fold";
+  }
+  if (canRaise && strength > 0.72 && Math.random() < 0.3) return "raise";
+  return "call";
+}
+
+function pokerHandStrength(player) {
+  if (pokerCommunityCards.length) {
+    const hand = evaluateBestPokerHand([...player.holeCards, ...pokerCommunityCards]);
+    return [0.27, 0.47, 0.62, 0.75, 0.86, 0.91, 0.96, 0.985, 1][hand.category];
+  }
+
+  const ranks = player.holeCards.map(pokerCardValue).sort((a, b) => b - a);
+  const pair = ranks[0] === ranks[1];
+  if (pair) return 0.52 + ranks[0] / 55;
+  const suited = player.holeCards[0].suit.name === player.holeCards[1].suit.name;
+  const highCardBonus = ranks[0] === 14 ? 0.2 : ranks[0] >= 12 ? 0.12 : ranks[0] >= 10 ? 0.06 : 0;
+  return Math.min(0.7, 0.12 + highCardBonus + ranks[1] / 80 + (suited ? 0.06 : 0));
+}
+
+function formatPokerChips(amount) {
+  return `$${amount.toLocaleString("en-US")}`;
+}
+
+function renderPokerTable() {
+  const seatFragment = document.createDocumentFragment();
+  for (const player of pokerPlayers) {
+    const seat = document.createElement("article");
+    const winner = player.lastAction.startsWith("Wins");
+    seat.className = `poker-seat${player.folded ? " folded" : ""}${pokerCurrentActor === player.id && pokerStage !== "settled" ? " acting" : ""}${winner ? " winner" : ""}`;
+    seat.setAttribute("aria-label", `${player.name}, ${formatPokerChips(player.stack)} chips${player.folded ? ", folded" : ""}`);
+
+    const heading = document.createElement("div");
+    heading.className = "poker-seat-heading";
+    const name = document.createElement("strong");
+    name.textContent = player.name;
+    const stack = document.createElement("span");
+    stack.textContent = formatPokerChips(player.stack);
+    heading.append(name, stack);
+    seat.append(heading);
+
+    const position = document.createElement("p");
+    position.className = "poker-seat-position";
+    position.textContent = player.id === pokerButtonIndex
+      ? "DEALER"
+      : player.id === pokerSmallBlindIndex
+        ? "SMALL BLIND"
+        : player.id === pokerBigBlindIndex
+          ? "BIG BLIND"
+          : player.allIn ? "ALL-IN" : "";
+    seat.append(position);
+
+    const holeCards = document.createElement("div");
+    holeCards.className = "poker-hole-cards";
+    const reveal = player.isHuman || (pokerRevealHands && !player.folded);
+    for (const card of player.holeCards) {
+      holeCards.append(createPlayingCardElement(card, {
+        hidden: !reveal,
+        extraClass: "poker-hole-card",
+        label: reveal ? cardName(card) : "Hidden bot card"
+      }));
+    }
+    seat.append(holeCards);
+
+    const action = document.createElement("p");
+    action.className = "poker-last-action";
+    action.textContent = player.lastAction || (player.folded ? "Out of chips" : "In hand");
+    seat.append(action);
+    seatFragment.append(seat);
+  }
+  pokerSeats.replaceChildren(seatFragment);
+
+  const communityFragment = document.createDocumentFragment();
+  for (let index = 0; index < 5; index++) {
+    const card = pokerCommunityCards[index];
+    if (card) {
+      communityFragment.append(createPlayingCardElement(card, { extraClass: "community-card" }));
+    } else {
+      const placeholder = document.createElement("div");
+      placeholder.className = "playing-card community-card board-placeholder";
+      placeholder.textContent = "·";
+      placeholder.setAttribute("aria-label", "Community card not dealt");
+      communityFragment.append(placeholder);
+    }
+  }
+  pokerCommunity.replaceChildren(communityFragment);
+  pokerPot.textContent = formatPokerChips(pokerPlayers.reduce((total, player) => total + player.committed, 0));
+  pokerStageLabel.textContent = pokerStage === "settled"
+    ? "HAND COMPLETE"
+    : `${pokerStage.toUpperCase()} · ${pokerCommunityCards.length}/5 COMMUNITY CARDS`;
+
+  const player = pokerPlayers[0];
+  const playerTurn = pokerStarted && pokerStage !== "settled" && pokerCurrentActor === 0;
+  const callAmount = Math.max(0, pokerCurrentBet - (player?.streetBet || 0));
+  pokerActions.hidden = !pokerStarted;
+  pokerFoldButton.disabled = !playerTurn;
+  pokerCallButton.disabled = !playerTurn;
+  pokerCallButton.textContent = callAmount
+    ? `CALL ${formatPokerChips(Math.min(callAmount, player.stack))}`
+    : "CHECK";
+  pokerRaiseButton.disabled = !playerTurn || player.stack < callAmount + pokerMinRaise;
+  pokerRaiseButton.textContent = `RAISE TO ${formatPokerChips(pokerCurrentBet + pokerMinRaise)}`;
+  pokerNextHandButton.hidden = pokerStage !== "settled";
+  if (pokerStage === "settled") {
+    pokerNextHandButton.textContent = player.stack > 0 ? "DEAL NEXT HAND" : "NEW TABLE · $5,000";
+  }
+}
+
+function awardPokerPotToLastPlayer(winner) {
+  const pot = pokerPlayers.reduce((total, player) => total + player.committed, 0);
+  winner.stack += pot;
+  winner.lastAction = `Wins ${formatPokerChips(pot)}`;
+  pokerStage = "settled";
+  pokerCurrentActor = -1;
+  pokerStatus.textContent = `${winner.name} wins ${formatPokerChips(pot)}. Everyone else folded.`;
+  renderPokerTable();
+}
+
+function settlePokerShowdown() {
+  pokerStage = "showdown";
+  pokerRevealHands = true;
+  const contenders = pokerPlayers.filter((player) => !player.folded && player.holeCards.length);
+  for (const player of contenders) {
+    player.handRank = evaluateBestPokerHand([...player.holeCards, ...pokerCommunityCards]);
+  }
+  const levels = [...new Set(pokerPlayers.map((player) => player.committed).filter((amount) => amount > 0))]
+    .sort((a, b) => a - b);
+  let previousLevel = 0;
+  const winners = new Map();
+  for (const level of levels) {
+    const contributors = pokerPlayers.filter((player) => player.committed >= level);
+    const pot = (level - previousLevel) * contributors.length;
+    const eligible = contributors.filter((player) => !player.folded);
+    previousLevel = level;
+    if (!eligible.length) continue;
+    let winningHand = eligible[0].handRank;
+    for (const player of eligible.slice(1)) {
+      if (comparePokerHands(player.handRank, winningHand) > 0) winningHand = player.handRank;
+    }
+    const potWinners = eligible.filter((player) => comparePokerHands(player.handRank, winningHand) === 0);
+    awardPokerChips(potWinners, pot);
+    for (const player of potWinners) winners.set(player.id, player);
+  }
+
+  for (const player of winners.values()) {
+    player.lastAction = `Wins with ${player.handRank.name}`;
+  }
+  pokerStage = "settled";
+  pokerCurrentActor = -1;
+  pokerStatus.textContent = winners.size
+    ? `Showdown: ${[...winners.values()].map((player) => player.name).join(" and ")} win with ${[...winners.values()][0].handRank.name}.`
+    : "The pot is returned to the table.";
+  renderPokerTable();
+}
+
+function awardPokerChips(winners, amount) {
+  const each = Math.floor(amount / winners.length);
+  let remainder = amount % winners.length;
+  const orderedWinners = winners.slice().sort((first, second) =>
+    ((first.id - pokerButtonIndex + pokerPlayers.length) % pokerPlayers.length)
+      - ((second.id - pokerButtonIndex + pokerPlayers.length) % pokerPlayers.length)
+  );
+  for (const player of orderedWinners) {
+    player.stack += each + (remainder > 0 ? 1 : 0);
+    if (remainder > 0) remainder -= 1;
+  }
+}
+
+function evaluateBestPokerHand(cardsInHand) {
+  if (cardsInHand.length <= 5) return evaluatePokerHand(cardsInHand);
+  let best = null;
+  for (let first = 0; first < cardsInHand.length - 4; first++) {
+    for (let second = first + 1; second < cardsInHand.length - 3; second++) {
+      for (let third = second + 1; third < cardsInHand.length - 2; third++) {
+        for (let fourth = third + 1; fourth < cardsInHand.length - 1; fourth++) {
+          for (let fifth = fourth + 1; fifth < cardsInHand.length; fifth++) {
+            const hand = evaluatePokerHand([
+              cardsInHand[first], cardsInHand[second], cardsInHand[third], cardsInHand[fourth], cardsInHand[fifth]
+            ]);
+            if (!best || comparePokerHands(hand, best) > 0) best = hand;
+          }
+        }
+      }
+    }
+  }
+  return best;
 }
 
 function evaluatePokerHand(hand) {

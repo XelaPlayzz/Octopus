@@ -74,9 +74,9 @@
           </article>
           <article class="game-card">
             <p class="game-card-icon" aria-hidden="true">♠</p>
-            <p class="eyebrow">FIVE-CARD DRAW</p>
+            <p class="eyebrow">TEXAS HOLD'EM</p>
             <h2>Poker</h2>
-            <p class="game-card-description">Choose which cards to hold, draw replacements, and beat the dealer's hand.</p>
+            <p class="game-card-description">Join eight bots at a western saloon table. Start with $5,000 in play chips.</p>
             <button id="poker-start-button" class="mini-game-button" type="button">PLAY POKER <span aria-hidden="true">→</span></button>
           </article>
           <article class="game-card">
@@ -134,25 +134,33 @@
         <div id="poker-game" class="minigame-play" aria-labelledby="poker-title" hidden>
           <div class="game-heading-row">
             <div>
-              <p class="eyebrow">FIVE-CARD DRAW · NO BETTING</p>
+              <p class="eyebrow">NO REAL MONEY · PLAY CHIPS ONLY</p>
               <h2 id="poker-title" tabindex="-1">Poker</h2>
             </div>
             <button id="poker-exit-button" class="text-button" type="button">← ALL GAMES</button>
           </div>
-          <p id="poker-status" class="game-status" role="status">Deal a hand to start.</p>
-          <div class="card-table">
-            <section class="playing-hand" aria-label="Dealer hand">
-              <div class="playing-hand-heading"><h3>DEALER</h3><span id="poker-dealer-rank">Hidden hand</span></div>
-              <div id="poker-dealer-cards" class="playing-cards"></div>
-            </section>
-            <section class="playing-hand" aria-label="Your hand">
-              <div class="playing-hand-heading"><h3>YOU · SELECT UP TO 3 TO DISCARD</h3><span id="poker-player-rank">Choose cards to hold</span></div>
-              <div id="poker-player-cards" class="playing-cards"></div>
-            </section>
-          </div>
-          <div class="game-actions">
-            <button id="poker-draw" class="mini-game-button" type="button" disabled>DRAW</button>
-            <button id="poker-new-hand" class="text-button" type="button">NEW HAND</button>
+          <div class="poker-saloon">
+            <div class="saloon-sign">
+              <span class="saloon-star" aria-hidden="true">★</span>
+              <div><p>THE WILD WEST</p><h3>OCTOPUS SALOON</h3></div>
+              <span class="saloon-star" aria-hidden="true">★</span>
+            </div>
+            <div class="poker-table">
+              <div class="poker-table-label"><span>9-SEAT TEXAS HOLD'EM</span><span>BLINDS $25 / $50</span></div>
+              <div id="poker-seats" class="poker-seats" aria-label="Players at the table"></div>
+              <div class="poker-board-center">
+                <p class="pot-label">POT <strong id="poker-pot">$0</strong></p>
+                <div id="poker-community-cards" class="playing-cards community-cards" aria-label="Community cards"></div>
+                <p id="poker-stage" class="poker-stage">Ready to deal</p>
+              </div>
+            </div>
+            <p id="poker-status" class="game-status poker-message" role="status">Deal in to start the table.</p>
+            <div id="poker-actions" class="game-actions poker-actions" hidden>
+              <button id="poker-fold" class="text-button" type="button">FOLD</button>
+              <button id="poker-call" class="mini-game-button" type="button">CHECK</button>
+              <button id="poker-raise" class="mini-game-button poker-raise" type="button">RAISE</button>
+              <button id="poker-next-hand" class="mini-game-button" type="button" hidden>DEAL NEXT HAND</button>
+            </div>
           </div>
         </div>
 
