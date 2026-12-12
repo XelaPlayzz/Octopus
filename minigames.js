@@ -658,7 +658,7 @@ function schedulePokerBotAction() {
     const action = choosePokerBotAction(actor);
     applyPokerAction(actor.id, action);
     continuePokerHand();
-  }, 3000 + Math.floor(Math.random() * 3001));
+  }, 1000 + Math.floor(Math.random() * 3001));
 }
 
 function clearPokerBotTimer() {
