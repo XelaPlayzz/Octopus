@@ -65,13 +65,34 @@
             <p class="game-card-description">Flip the cards and find all twelve matching pairs in as few turns as you can.</p>
             <button id="memory-start-button" class="mini-game-button" type="button">PLAY MEMORY MATCH <span aria-hidden="true">→</span></button>
           </article>
+          <article class="game-card">
+            <p class="game-card-icon" aria-hidden="true">21</p>
+            <p class="eyebrow">BLACKJACK</p>
+            <h2>Blackjack</h2>
+            <p class="game-card-description">Get as close to 21 as you can without going over.</p>
+            <button id="blackjack-start-button" class="mini-game-button" type="button">PLAY BLACKJACK <span aria-hidden="true">→</span></button>
+          </article>
+          <article class="game-card">
+            <p class="game-card-icon" aria-hidden="true">♠</p>
+            <p class="eyebrow">FIVE-CARD DRAW</p>
+            <h2>Poker</h2>
+            <p class="game-card-description">Choose which cards to hold, draw replacements, and beat the dealer's hand.</p>
+            <button id="poker-start-button" class="mini-game-button" type="button">PLAY POKER <span aria-hidden="true">→</span></button>
+          </article>
+          <article class="game-card">
+            <p class="game-card-icon" aria-hidden="true">♣</p>
+            <p class="eyebrow">KLONDIKE</p>
+            <h2>Solitaire</h2>
+            <p class="game-card-description">Sort the deck into suit foundations with classic click-to-move solitaire.</p>
+            <button id="solitaire-start-button" class="mini-game-button" type="button">PLAY SOLITAIRE <span aria-hidden="true">→</span></button>
+          </article>
         </div>
 
         <div id="memory-game" class="memory-game" aria-labelledby="memory-title" hidden>
-          <div class="memory-heading-row">
+          <div class="game-heading-row">
             <div>
               <p class="eyebrow">FOCUS & MEMORY</p>
-              <h2 id="memory-title">Memory Match</h2>
+              <h2 id="memory-title" tabindex="-1">Memory Match</h2>
             </div>
             <button id="memory-exit-button" class="text-button" type="button">← ALL GAMES</button>
           </div>
@@ -82,6 +103,77 @@
           <p id="memory-status" class="memory-status" role="status">Find all twelve pairs.</p>
           <div id="memory-board" class="memory-board" aria-label="Memory Match cards"></div>
           <button id="memory-restart-button" class="mini-game-button memory-restart" type="button">NEW ROUND <span aria-hidden="true">↻</span></button>
+        </div>
+
+        <div id="blackjack-game" class="minigame-play" aria-labelledby="blackjack-title" hidden>
+          <div class="game-heading-row">
+            <div>
+              <p class="eyebrow">BLACKJACK</p>
+              <h2 id="blackjack-title" tabindex="-1">Blackjack</h2>
+            </div>
+            <button id="blackjack-exit-button" class="text-button" type="button">← ALL GAMES</button>
+          </div>
+          <p id="blackjack-status" class="game-status" role="status">Deal a hand to start.</p>
+          <div class="card-table">
+            <section class="playing-hand" aria-label="Dealer hand">
+              <div class="playing-hand-heading"><h3>DEALER</h3><span id="blackjack-dealer-score">—</span></div>
+              <div id="blackjack-dealer-cards" class="playing-cards"></div>
+            </section>
+            <section class="playing-hand" aria-label="Your hand">
+              <div class="playing-hand-heading"><h3>YOU</h3><span id="blackjack-player-score">—</span></div>
+              <div id="blackjack-player-cards" class="playing-cards"></div>
+            </section>
+          </div>
+          <div class="game-actions">
+            <button id="blackjack-hit" class="mini-game-button" type="button">HIT</button>
+            <button id="blackjack-stand" class="text-button" type="button">STAND</button>
+            <button id="blackjack-new-round" class="text-button" type="button">NEW ROUND</button>
+          </div>
+        </div>
+
+        <div id="poker-game" class="minigame-play" aria-labelledby="poker-title" hidden>
+          <div class="game-heading-row">
+            <div>
+              <p class="eyebrow">FIVE-CARD DRAW · NO BETTING</p>
+              <h2 id="poker-title" tabindex="-1">Poker</h2>
+            </div>
+            <button id="poker-exit-button" class="text-button" type="button">← ALL GAMES</button>
+          </div>
+          <p id="poker-status" class="game-status" role="status">Deal a hand to start.</p>
+          <div class="card-table">
+            <section class="playing-hand" aria-label="Dealer hand">
+              <div class="playing-hand-heading"><h3>DEALER</h3><span id="poker-dealer-rank">Hidden hand</span></div>
+              <div id="poker-dealer-cards" class="playing-cards"></div>
+            </section>
+            <section class="playing-hand" aria-label="Your hand">
+              <div class="playing-hand-heading"><h3>YOU · SELECT UP TO 3 TO DISCARD</h3><span id="poker-player-rank">Choose cards to hold</span></div>
+              <div id="poker-player-cards" class="playing-cards"></div>
+            </section>
+          </div>
+          <div class="game-actions">
+            <button id="poker-draw" class="mini-game-button" type="button" disabled>DRAW</button>
+            <button id="poker-new-hand" class="text-button" type="button">NEW HAND</button>
+          </div>
+        </div>
+
+        <div id="solitaire-game" class="minigame-play" aria-labelledby="solitaire-title" hidden>
+          <div class="game-heading-row">
+            <div>
+              <p class="eyebrow">KLONDIKE</p>
+              <h2 id="solitaire-title" tabindex="-1">Solitaire</h2>
+            </div>
+            <button id="solitaire-exit-button" class="text-button" type="button">← ALL GAMES</button>
+          </div>
+          <p id="solitaire-status" class="game-status" role="status">Build descending alternating-color stacks, then move each suit to its foundation.</p>
+          <div class="solitaire-top-row">
+            <button id="solitaire-stock" class="solitaire-pile" type="button" aria-label="Draw from stock"></button>
+            <div id="solitaire-waste" class="solitaire-pile-slot" aria-label="Waste pile"></div>
+            <div id="solitaire-foundations" class="solitaire-foundations" aria-label="Suit foundations"></div>
+          </div>
+          <div id="solitaire-tableau" class="solitaire-tableau" aria-label="Solitaire tableau"></div>
+          <div class="game-actions">
+            <button id="solitaire-new-game" class="mini-game-button" type="button">NEW GAME</button>
+          </div>
         </div>
       </section>
 

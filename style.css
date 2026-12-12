@@ -175,7 +175,7 @@ h1 span { color: var(--mint); }
 .game-card:hover { transform: translateY(-2px); border-color: #49645c; }
 .game-card-icon { display: grid; width: 42px; height: 42px; margin: 0 0 20px; place-items: center; border: 1px solid #49634e; border-radius: 12px; background: rgb(183 243 107 / 5%); color: var(--mint); font-size: 20px; }
 .game-card .eyebrow { margin-bottom: 8px; font-size: 9px; }
-.game-card h2, .memory-heading-row h2 { margin: 0; font-size: 24px; letter-spacing: -.03em; }
+.game-card h2, .game-heading-row h2 { margin: 0; font-size: 24px; letter-spacing: -.03em; }
 .game-card-description { min-height: 42px; margin: 10px 0 20px; color: #a4b0ae; font-size: 13px; line-height: 1.6; }
 .mini-game-button {
   min-height: 42px;
@@ -193,8 +193,6 @@ h1 span { color: var(--mint); }
 .mini-game-button:hover { transform: translateY(-1px); background: #c9f58c; }
 .mini-game-button span { padding-left: 6px; font-size: 15px; }
 .memory-game { width: 100%; padding: 24px 0 50px; }
-.memory-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.memory-heading-row .eyebrow { margin-bottom: 8px; font-size: 9px; }
 .text-button { min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; font-family: var(--mono); font-size: 9px; letter-spacing: .05em; transition: background .16s ease, border-color .16s ease, color .16s ease; }
 .text-button:hover { border-color: #49645c; background: var(--panel-hover); color: var(--ink); }
 .memory-stats { display: flex; gap: 20px; margin: 24px 0 8px; color: var(--mint); font-family: var(--mono); font-size: 11px; }
@@ -206,6 +204,55 @@ h1 span { color: var(--mint); }
 .memory-card.matched { border-color: #607b62; background: rgb(183 243 107 / 9%); cursor: default; }
 .memory-card:disabled { opacity: 1; }
 .memory-restart { margin-top: 17px; }
+
+.minigame-play { width: 100%; padding: 24px 0 50px; }
+.game-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.game-heading-row .eyebrow { margin-bottom: 8px; font-size: 9px; }
+.game-heading-row h2 { font-size: clamp(22px, 4vw, 28px); }
+.game-status { min-height: 22px; margin: 18px 0 14px; color: #a4b0ae; font-size: 13px; }
+.card-table { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.playing-hand { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: #152229; }
+.playing-hand-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.playing-hand-heading h3 { margin: 0; color: var(--muted); font-family: var(--mono); font-size: 9px; letter-spacing: .1em; }
+.playing-hand-heading span { color: var(--mint); font-family: var(--mono); font-size: 10px; text-align: right; }
+.playing-cards { display: flex; min-height: 108px; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 14px; }
+.playing-card {
+  display: grid;
+  width: 72px;
+  height: 102px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 5px;
+  border: 1px solid #d5ded3;
+  border-radius: 8px;
+  background: #f0f3eb;
+  color: #17252d;
+  cursor: default;
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 800;
+  transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+}
+.playing-card.red { color: #bf4a4b; }
+.playing-card.face-down { border-color: #41675c; background: repeating-linear-gradient(45deg, #193b35, #193b35 5px, #21483f 5px, #21483f 10px); color: #b7f36b; }
+button.playing-card { cursor: pointer; }
+button.playing-card:not(:disabled):hover { transform: translateY(-3px); }
+button.playing-card.selected { transform: translateY(-5px); border-color: var(--mint); box-shadow: 0 0 0 2px rgb(183 243 107 / 18%); }
+button.playing-card:disabled { cursor: default; }
+.game-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 17px; }
+.solitaire-top-row { display: flex; gap: 8px; overflow-x: auto; padding: 3px 2px 8px; }
+.solitaire-pile, .solitaire-pile-slot { display: grid; width: 78px; height: 108px; flex: 0 0 78px; place-items: center; }
+.solitaire-pile { border: 1px solid #405954; border-radius: 8px; background: #17252d; color: var(--aqua); font-size: 13px; }
+button.solitaire-pile { cursor: pointer; }
+button.solitaire-pile:hover:not(:disabled) { border-color: #70966e; }
+.solitaire-pile.face-down { border-color: #41675c; background: repeating-linear-gradient(45deg, #193b35, #193b35 5px, #21483f 5px, #21483f 10px); color: var(--mint); }
+.solitaire-pile-placeholder { border: 1px dashed #49645c; background: rgb(23 37 45 / 55%); color: #71817f; }
+.solitaire-foundations { display: flex; gap: 8px; }
+.solitaire-tableau { display: grid; grid-template-columns: repeat(7, minmax(76px, 1fr)); gap: 8px; overflow-x: auto; margin-top: 13px; padding: 2px 2px 30px; }
+.solitaire-column { display: flex; min-height: 118px; flex-direction: column; align-items: center; border: 1px solid #263a3f; border-radius: 8px; background: rgb(23 37 45 / 38%); padding: 4px 2px 8px; }
+.solitaire-card { width: min(100%, 78px); height: 108px; }
+.solitaire-card + .solitaire-card { margin-top: -76px; }
+.solitaire-empty-pile { width: min(100%, 78px); height: 108px; flex: 0 0 auto; border: 1px dashed #49645c; border-radius: 8px; background: rgb(23 37 45 / 55%); color: #71817f; cursor: pointer; font-family: var(--mono); }
 
 footer {
   display: flex;
@@ -259,6 +306,8 @@ dialog h2 { margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: u
   .mini-header { padding-top: 42px; }
   .memory-board { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .memory-card { min-height: 68px; }
+  .card-table { grid-template-columns: 1fr; }
+  .playing-hand { padding: 12px; }
   footer { flex-direction: column; gap: 7px; }
 }
 
