@@ -92,6 +92,8 @@ let pokerStarted = false;
 let pokerRevealHands = false;
 let fighterState = null;
 let fighterContext = null;
+let fighterPixelCanvas = null;
+let fighterPixelContext = null;
 let fighterFrame = null;
 let selectedFighterId = "rivet";
 const fighterHeldActions = new Set();
@@ -272,6 +274,8 @@ function clearFighterGame() {
   if (fighterFrame !== null) window.cancelAnimationFrame(fighterFrame);
   fighterFrame = null;
   fighterContext = null;
+  fighterPixelCanvas = null;
+  fighterPixelContext = null;
   fighterState = null;
   fighterHeldActions.clear();
 }
@@ -1085,10 +1089,20 @@ function startFighterGame() {
   clearFighterGame();
   showGame(fighterGame, "#fighter-title", "#fighter-start-button");
   fighterContext = fighterCanvas.getContext("2d");
-  if (!fighterContext) {
+  fighterPixelCanvas = document.createElement("canvas");
+  fighterPixelCanvas.width = 240;
+  fighterPixelCanvas.height = 100;
+  fighterPixelContext = fighterPixelCanvas.getContext("2d");
+  if (!fighterContext || !fighterPixelContext) {
+    fighterContext = null;
+    fighterPixelCanvas = null;
+    fighterPixelContext = null;
     fighterStatus.textContent = "This browser can't draw the arena. Try opening the game in a modern browser.";
     return;
   }
+  fighterPixelContext.scale(0.25, 0.25);
+  fighterPixelContext.imageSmoothingEnabled = false;
+  fighterContext.imageSmoothingEnabled = false;
 
   const now = performance.now();
   const playerConfig = getFighterConfig(selectedFighterId);
@@ -1150,7 +1164,7 @@ function chooseFighter(id) {
   updateFighterMatchup();
   updateFighterHud();
   fighterStatus.textContent = `${playerConfig.name} selected. New round!`;
-  drawFighterArena(fighterContext, fighterState, now);
+  renderFighterFrame(now);
   fighterFrame = window.requestAnimationFrame(updateFighterFrame);
 }
 
@@ -1245,7 +1259,7 @@ function startFighterAttack(attacker, target, type, now) {
 }
 
 function updateFighterFrame(timestamp) {
-  if (!fighterState || !fighterContext) {
+  if (!fighterState || !fighterContext || !fighterPixelContext) {
     fighterFrame = null;
     return;
   }
@@ -1269,8 +1283,15 @@ function updateFighterFrame(timestamp) {
   }
 
   fighterState.effects = fighterState.effects.filter((effect) => timestamp < effect.expiresAt);
-  drawFighterArena(fighterContext, fighterState, timestamp);
+  renderFighterFrame(timestamp);
   if (!fighterState.finished) fighterFrame = window.requestAnimationFrame(updateFighterFrame);
+}
+
+function renderFighterFrame(timestamp) {
+  drawFighterArena(fighterPixelContext, fighterState, timestamp);
+  fighterContext.imageSmoothingEnabled = false;
+  fighterContext.clearRect(0, 0, fighterCanvas.width, fighterCanvas.height);
+  fighterContext.drawImage(fighterPixelCanvas, 0, 0, fighterCanvas.width, fighterCanvas.height);
 }
 
 function updateFighterPlayer(delta) {
@@ -1497,182 +1518,157 @@ function drawFighterCity(context, now) {
 }
 
 function drawFighterCharacter(context, fighter, now) {
-  const ground = 327 - fighter.jumpHeight;
-  const stride = fighter.moving ? Math.sin(now / 58 + fighter.x) * 12 : 0;
-  const bob = fighter.jumpHeight ? 0 : fighter.moving ? Math.abs(Math.sin(now / 58 + fighter.x)) * 3 : Math.sin(now / 190 + fighter.x) * 1.2;
+  const ground = snapFighterPixel(327 - fighter.jumpHeight);
+  const stride = fighter.moving ? (Math.sin(now / 62 + fighter.x) > 0 ? 8 : -8) : 0;
+  const bob = fighter.jumpHeight ? 0 : fighter.moving && Math.sin(now / 62 + fighter.x) > 0 ? 4 : 0;
   const attackAge = fighter.attack ? now - fighter.attack.startedAt : 0;
   const heavy = fighter.attack?.type === "heavy";
   const windup = heavy ? 230 : 135;
   const duration = heavy ? 570 : 370;
   const attacking = fighter.attack && attackAge > windup - 55 && attackAge < duration - 90;
+  const anticipating = fighter.attack && attackAge < windup;
   const attackProgress = Math.max(0, Math.min(1, (attackAge - windup) / (duration - windup)));
-  const lunge = attacking ? Math.sin(attackProgress * Math.PI) * (heavy ? 20 : 12) : 0;
-  const recoil = now < fighter.hitUntil ? Math.sin(now * 0.11) * 3 : 0;
+  const lunge = attacking ? Math.sin(attackProgress * Math.PI) * (heavy ? 28 : 16) : 0;
+  const recoil = now < fighter.hitUntil ? (Math.sin(now * 0.11) > 0 ? -8 : 4) : 0;
+  const snap = snapFighterPixel;
+  const x = snap(fighter.x + fighter.facing * lunge + recoil);
+  const crouch = fighter.blocking ? 8 : 0;
+  const colors = fighter.colors;
+  const outline = now < fighter.hitUntil ? "#fff0a8" : "#101726";
+
   context.save();
   context.globalAlpha = 0.38;
-  context.fillStyle = "#02060a";
-  context.beginPath();
-  context.ellipse(fighter.x, 329, Math.max(17, 34 - fighter.jumpHeight * 0.06), 7, 0, 0, Math.PI * 2);
-  context.fill();
+  drawPixelBlock(context, x - 36, 325, 72, 8, "#02060a");
+  drawPixelBlock(context, x - 24, 321, 48, 4, "#02060a");
   context.restore();
 
   context.save();
-  context.translate(fighter.x + fighter.facing * lunge + recoil, ground + bob);
+  context.translate(x, ground + bob);
   context.scale(fighter.facing, 1);
-  const colors = fighter.colors;
-  const hurt = now < fighter.hitUntil;
-  const crouch = fighter.blocking ? 6 : 0;
-  const aura = context.createRadialGradient(0, -89, 8, 0, -89, 102);
-  aura.addColorStop(0, colors.accent);
-  aura.addColorStop(1, "rgba(0, 0, 0, 0)");
-  context.globalAlpha = 0.22;
-  context.fillStyle = aura;
-  context.beginPath();
-  context.ellipse(0, -89, 54, 100, 0, 0, Math.PI * 2);
-  context.fill();
-  context.globalAlpha = 1;
+  if (lunge) {
+    context.globalAlpha = 0.42;
+    drawPixelBlock(context, -66, -112, 28, 4, colors.accent);
+    drawPixelBlock(context, -58, -100, 16, 4, colors.secondary);
+    context.globalAlpha = 1;
+  }
 
-  context.lineCap = "round";
-  context.lineJoin = "round";
-  context.strokeStyle = hurt ? "#f5c46e" : "#14191d";
-  context.lineWidth = 15;
-  context.beginPath();
-  context.moveTo(-8, -56 + crouch);
-  context.lineTo(-14 - stride, -30 + bob + crouch);
-  context.lineTo(-13 - stride * 0.55, -5);
-  context.moveTo(9, -56 + crouch);
-  context.lineTo(15 + stride, -29 - bob + crouch);
-  context.lineTo(18 + stride * 0.55, -5);
-  context.stroke();
-  context.fillStyle = "#151a1e";
-  context.fillRect(-26 - stride * 0.55, -9, 22, 9);
-  context.fillStyle = colors.secondary;
-  context.fillRect(-24 - stride * 0.55, -6, 12, 2);
-  context.fillStyle = "#161b20";
-  context.fillRect(7 + stride * 0.55, -9, 23, 9);
-  context.fillStyle = colors.accent;
-  context.fillRect(10 + stride * 0.55, -6, 10, 2);
+  const legY = -58 + crouch;
+  drawPixelBlock(context, -17 - stride, legY, 20, 28, outline);
+  drawPixelBlock(context, -13 - stride, legY + 4, 12, 24, colors.primary);
+  drawPixelBlock(context, -21 - stride, legY + 24, 20, 25, outline);
+  drawPixelBlock(context, -17 - stride, legY + 28, 12, 17, colors.primary);
+  drawPixelBlock(context, -25 - stride, -9, 28, 9, outline);
+  drawPixelBlock(context, -21 - stride, -9, 20, 4, colors.secondary);
 
-  const torso = context.createLinearGradient(-28, -122 + crouch, 28, -52 + crouch);
-  torso.addColorStop(0, colors.secondary);
-  torso.addColorStop(0.28, colors.primary);
-  torso.addColorStop(1, "#19242b");
-  context.fillStyle = torso;
-  context.strokeStyle = "#12181c";
-  context.lineWidth = 3;
-  context.beginPath();
-  context.moveTo(-18, -119 + crouch);
-  context.lineTo(-27, -104 + crouch);
-  context.lineTo(-20, -69 + crouch);
-  context.lineTo(-12, -57 + crouch);
-  context.lineTo(14, -57 + crouch);
-  context.lineTo(23, -72 + crouch);
-  context.lineTo(26, -105 + crouch);
-  context.lineTo(15, -119 + crouch);
-  context.closePath();
-  context.fill();
-  context.stroke();
-  context.fillStyle = colors.accent;
-  context.beginPath();
-  context.moveTo(-16, -111 + crouch);
-  context.lineTo(-7, -115 + crouch);
-  context.lineTo(-2, -74 + crouch);
-  context.lineTo(-13, -77 + crouch);
-  context.closePath();
-  context.fill();
-  context.fillStyle = "rgb(12 19 24 / 76%)";
-  context.fillRect(-13, -96 + crouch, 27, 16);
-  context.strokeStyle = "rgb(242 226 198 / 46%)";
-  context.lineWidth = 1.5;
-  context.beginPath();
-  context.moveTo(-11, -92 + crouch);
-  context.lineTo(10, -92 + crouch);
-  context.moveTo(-10, -86 + crouch);
-  context.lineTo(8, -86 + crouch);
-  context.stroke();
+  drawPixelBlock(context, 1 + stride, legY, 20, 28, outline);
+  drawPixelBlock(context, 5 + stride, legY + 4, 12, 24, colors.primary);
+  drawPixelBlock(context, 5 + stride, legY + 24, 20, 25, outline);
+  drawPixelBlock(context, 9 + stride, legY + 28, 12, 17, colors.primary);
+  drawPixelBlock(context, 5 + stride, -9, 28, 9, outline);
+  drawPixelBlock(context, 9 + stride, -9, 20, 4, colors.accent);
+  drawPixelBlock(context, 5 + stride, -30 + crouch, 8, 8, colors.secondary);
+  drawPixelBlock(context, -13 - stride, -30 + crouch, 8, 8, colors.secondary);
 
-  context.fillStyle = "#151d22";
-  context.fillRect(-21, -62 + crouch, 39, 5);
-  context.fillStyle = colors.accent;
-  context.fillRect(-2, -64 + crouch, 9, 8);
-  context.fillStyle = colors.primary;
-  context.beginPath();
-  context.ellipse(-23, -108 + crouch, 8, 12, -0.3, 0, Math.PI * 2);
-  context.ellipse(22, -108 + crouch, 8, 12, 0.3, 0, Math.PI * 2);
-  context.fill();
+  if (fighter.id === "switchback") {
+    drawPixelBlock(context, -32, -132 + crouch, 16, 8, colors.secondary);
+    drawPixelBlock(context, -40, -128 + crouch, 12, 4, colors.accent);
+  }
 
-  const frontFist = attacking ? (heavy ? 72 : 60) : fighter.blocking ? 24 : 34;
-  const frontY = fighter.blocking ? -124 + crouch : attacking ? -102 : -101;
-  context.strokeStyle = "#171b20";
-  context.lineWidth = fighter.blocking ? 18 : 15;
-  context.beginPath();
-  context.moveTo(-16, -107 + crouch);
-  context.lineTo(-32, -91 + crouch);
-  context.lineTo(-22, -79 + crouch);
-  context.moveTo(17, -108 + crouch);
-  context.lineTo(attacking ? frontFist - 12 : fighter.blocking ? frontFist - 10 : 22, attacking ? frontY + 2 : frontY + 15);
-  context.lineTo(frontFist, frontY);
-  context.stroke();
-  context.fillStyle = colors.secondary;
-  context.beginPath();
-  context.arc(frontFist, frontY, fighter.blocking ? 11 : 10, 0, Math.PI * 2);
-  context.fill();
-  context.strokeStyle = colors.accent;
-  context.lineWidth = 2;
-  context.beginPath();
-  context.arc(frontFist, frontY, 6, 0, Math.PI * 1.6);
-  context.stroke();
-  context.fillStyle = colors.secondary;
-  context.beginPath();
-  context.arc(-22, -79 + crouch, 9, 0, Math.PI * 2);
-  context.fill();
+  drawPixelBlock(context, -24, -120 + crouch, 48, 20, outline);
+  drawPixelBlock(context, -20, -116 + crouch, 40, 16, colors.secondary);
+  drawPixelBlock(context, -24, -104 + crouch, 48, 36, outline);
+  drawPixelBlock(context, -20, -104 + crouch, 40, 32, colors.primary);
+  drawPixelBlock(context, -20, -76 + crouch, 40, 20, outline);
+  drawPixelBlock(context, -16, -76 + crouch, 32, 16, colors.primary);
 
-  context.fillStyle = colors.skin;
-  context.beginPath();
-  context.ellipse(3, -139 + crouch, 16, 20, -0.08, 0, Math.PI * 2);
-  context.fill();
-  context.fillStyle = colors.primary;
-  context.beginPath();
-  if (fighter.headgear === "helmet") {
-    context.moveTo(-14, -145 + crouch);
-    context.quadraticCurveTo(-12, -167 + crouch, 8, -160 + crouch);
-    context.quadraticCurveTo(20, -154 + crouch, 19, -139 + crouch);
-    context.lineTo(11, -143 + crouch);
-    context.lineTo(-13, -139 + crouch);
-  } else if (fighter.headgear === "hood") {
-    context.moveTo(-16, -138 + crouch);
-    context.quadraticCurveTo(-18, -166 + crouch, 6, -162 + crouch);
-    context.quadraticCurveTo(22, -157 + crouch, 20, -136 + crouch);
-    context.lineTo(12, -145 + crouch);
-    context.lineTo(-12, -143 + crouch);
+  drawPixelBlock(context, -28, -112 + crouch, 12, 16, colors.secondary);
+  drawPixelBlock(context, -28, -108 + crouch, 8, 8, colors.accent);
+  drawPixelBlock(context, 16, -112 + crouch, 12, 16, colors.secondary);
+  drawPixelBlock(context, 20, -108 + crouch, 8, 8, colors.accent);
+  drawPixelBlock(context, -12, -108 + crouch, 12, 28, colors.secondary);
+  drawPixelBlock(context, 4, -108 + crouch, 12, 28, colors.secondary);
+  drawPixelBlock(context, -8, -104 + crouch, 16, 20, colors.primary);
+  drawPixelBlock(context, -16, -76 + crouch, 32, 8, outline);
+  drawPixelBlock(context, -12, -76 + crouch, 24, 4, colors.accent);
+  drawPixelBlock(context, -4, -80 + crouch, 8, 12, colors.accent);
+
+  if (fighter.id === "glassline") {
+    drawPixelBlock(context, -20, -96 + crouch, 8, 8, colors.accent);
+    drawPixelBlock(context, 12, -96 + crouch, 8, 8, colors.accent);
+  } else if (fighter.id === "morrow") {
+    drawPixelBlock(context, -4, -100 + crouch, 8, 20, colors.accent);
+    drawPixelBlock(context, -12, -94 + crouch, 24, 8, colors.accent);
   } else {
-    context.moveTo(-13, -145 + crouch);
-    context.quadraticCurveTo(-7, -163 + crouch, 11, -157 + crouch);
-    context.lineTo(18, -146 + crouch);
-    context.lineTo(9, -148 + crouch);
+    drawPixelBlock(context, -12, -96 + crouch, 24, 4, colors.accent);
+    drawPixelBlock(context, -8, -88 + crouch, 16, 4, colors.accent);
   }
-  context.closePath();
-  context.fill();
-  context.fillStyle = fighter.headgear === "goggles" ? "#d28b62" : colors.accent;
-  context.fillRect(5, -146 + crouch, 12, fighter.headgear === "goggles" ? 5 : 3);
-  if (fighter.headgear === "visor") {
-    context.fillStyle = "rgb(10 19 28 / 70%)";
-    context.fillRect(-8, -146 + crouch, 24, 8);
-    context.strokeStyle = colors.accent;
-    context.lineWidth = 1.5;
-    context.strokeRect(-7, -145 + crouch, 22, 6);
-  }
-  context.fillStyle = "#10171b";
-  context.fillRect(10, -132 + crouch, 7, 3);
+  drawPixelBlock(context, -24, -72 + crouch, 8, 12, colors.secondary);
+  drawPixelBlock(context, 16, -72 + crouch, 8, 12, colors.secondary);
 
+  const punchX = attacking ? (heavy ? 76 : 64) : anticipating ? 8 : fighter.blocking ? 20 : 36;
+  const punchY = fighter.blocking ? -128 + crouch : anticipating ? -116 + crouch : attacking ? -104 : -100;
+  const rearArmY = fighter.blocking ? -120 + crouch : -92 + crouch;
+  drawPixelBlock(context, -20, -112 + crouch, 16, 16, outline);
+  drawPixelBlock(context, -28, -100 + crouch, 12, 16, colors.primary);
+  drawPixelBlock(context, -32, -88 + crouch, 16, 12, colors.secondary);
+  drawPixelBlock(context, -32, -88 + crouch, 8, 4, colors.accent);
+  drawPixelBlock(context, 12, -112 + crouch, 16, 16, outline);
+  drawPixelBlock(context, 16, -108 + crouch, 12, 12, colors.primary);
+  drawPixelBlock(context, punchX - 16, punchY + 4, 12, 12, outline);
+  drawPixelBlock(context, punchX - 8, punchY, 16, 16, colors.secondary);
+  drawPixelBlock(context, punchX - 4, punchY, 8, 4, colors.accent);
+  drawPixelBlock(context, -28, rearArmY, 16, 12, colors.secondary);
+
+  drawPixelBlock(context, -16, -164 + crouch, 32, 32, outline);
+  drawPixelBlock(context, -12, -160 + crouch, 24, 24, colors.skin);
+  drawPixelBlock(context, 8, -152 + crouch, 8, 8, "#f0c099");
+
+  if (fighter.headgear === "helmet") {
+    drawPixelBlock(context, -16, -168 + crouch, 32, 12, outline);
+    drawPixelBlock(context, -12, -168 + crouch, 24, 8, colors.secondary);
+    drawPixelBlock(context, -20, -160 + crouch, 40, 4, colors.accent);
+    drawPixelBlock(context, 4, -152 + crouch, 16, 8, colors.primary);
+    drawPixelBlock(context, 8, -148 + crouch, 8, 4, colors.accent);
+  } else if (fighter.headgear === "goggles") {
+    drawPixelBlock(context, -16, -168 + crouch, 32, 8, colors.primary);
+    drawPixelBlock(context, 0, -156 + crouch, 20, 8, outline);
+    drawPixelBlock(context, 4, -156 + crouch, 12, 4, colors.accent);
+    drawPixelBlock(context, -20, -156 + crouch, 8, 4, colors.secondary);
+  } else if (fighter.headgear === "visor") {
+    drawPixelBlock(context, -16, -168 + crouch, 32, 12, colors.primary);
+    drawPixelBlock(context, -16, -156 + crouch, 36, 12, outline);
+    drawPixelBlock(context, -12, -152 + crouch, 32, 4, colors.accent);
+    drawPixelBlock(context, 12, -148 + crouch, 8, 4, colors.secondary);
+  } else {
+    drawPixelBlock(context, -20, -164 + crouch, 40, 16, colors.primary);
+    drawPixelBlock(context, -16, -168 + crouch, 32, 8, colors.secondary);
+    drawPixelBlock(context, 8, -152 + crouch, 12, 8, colors.accent);
+  }
+
+  if (fighter.blocking) {
+    drawPixelBlock(context, -36, -136 + crouch, 16, 8, colors.secondary);
+    drawPixelBlock(context, -32, -140 + crouch, 8, 8, colors.accent);
+  }
   if (attacking) {
-    context.strokeStyle = heavy ? "rgb(245 196 110 / 76%)" : "rgb(236 231 211 / 54%)";
-    context.lineWidth = heavy ? 4 : 2;
-    context.beginPath();
-    context.arc(frontFist + 8, frontY, heavy ? 29 : 19, -1.1, 0.9);
-    context.stroke();
+    context.globalAlpha = 0.75;
+    drawPixelBlock(context, punchX + 12, punchY + 4, heavy ? 24 : 12, 4, colors.accent);
+    drawPixelBlock(context, punchX + 20, punchY - 4, heavy ? 12 : 8, 4, "#fff1bd");
+    context.globalAlpha = 1;
   }
   context.restore();
+}
+
+function snapFighterPixel(value) {
+  return Math.round(value / 4) * 4;
+}
+
+function drawPixelBlock(context, x, y, width, height, color) {
+  const left = snapFighterPixel(x);
+  const top = snapFighterPixel(y);
+  const blockWidth = Math.max(4, snapFighterPixel(width));
+  const blockHeight = Math.max(4, snapFighterPixel(height));
+  context.fillStyle = color;
+  context.fillRect(left, top, blockWidth, blockHeight);
 }
 
 function drawFighterImpact(context, effect, now) {
