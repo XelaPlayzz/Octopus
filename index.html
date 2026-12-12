@@ -179,14 +179,35 @@
             </div>
             <button id="fighter-exit-button" class="text-button" type="button">← ALL GAMES</button>
           </div>
+          <div class="fighter-select">
+            <p class="fighter-select-label">CHOOSE YOUR FIGHTER</p>
+            <div class="fighter-roster" role="group" aria-label="Choose your fighter">
+              <button class="fighter-roster-button" type="button" data-fighter-id="rivet" aria-pressed="true">
+                <span class="fighter-roster-mark rivet-mark" aria-hidden="true">R</span>
+                <span><strong>RIVET</strong><small>RESCUE TECH</small></span>
+              </button>
+              <button class="fighter-roster-button" type="button" data-fighter-id="switchback" aria-pressed="false">
+                <span class="fighter-roster-mark switchback-mark" aria-hidden="true">S</span>
+                <span><strong>SWITCHBACK</strong><small>KINETIC RUNNER</small></span>
+              </button>
+              <button class="fighter-roster-button" type="button" data-fighter-id="glassline" aria-pressed="false">
+                <span class="fighter-roster-mark glassline-mark" aria-hidden="true">G</span>
+                <span><strong>GLASSLINE</strong><small>FIELD ENGINEER</small></span>
+              </button>
+              <button class="fighter-roster-button" type="button" data-fighter-id="morrow" aria-pressed="false">
+                <span class="fighter-roster-mark morrow-mark" aria-hidden="true">M</span>
+                <span><strong>MORROW</strong><small>STREET MEDIC</small></span>
+              </button>
+            </div>
+          </div>
           <div class="fighter-hud">
             <div class="fighter-health-card">
-              <div class="fighter-name-row"><strong>RIVET</strong><span>RESCUE TECH</span></div>
+              <div class="fighter-name-row"><strong id="fighter-player-name">RIVET</strong><span id="fighter-player-role">RESCUE TECH</span></div>
               <div class="fighter-health-track"><div id="fighter-player-health" class="fighter-health-fill player-health"></div></div>
             </div>
             <div id="fighter-round" class="fighter-round">60</div>
             <div class="fighter-health-card rival-health-card">
-              <div class="fighter-name-row"><span>KINETIC RUNNER</span><strong>SWITCHBACK</strong></div>
+              <div class="fighter-name-row"><span id="fighter-opponent-role">KINETIC RUNNER</span><strong id="fighter-opponent-name">SWITCHBACK</strong></div>
               <div class="fighter-health-track"><div id="fighter-opponent-health" class="fighter-health-fill opponent-health"></div></div>
             </div>
           </div>

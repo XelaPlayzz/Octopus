@@ -295,9 +295,24 @@ button.solitaire-pile:hover:not(:disabled) { border-color: #70966e; }
 .poker-actions .poker-raise:hover:not(:disabled) { background: linear-gradient(#f4d89a, #c8954e); }
 
 .fighter-game { padding-top: 24px; }
+.fighter-select { margin-top: 20px; }
+.fighter-select-label { margin: 0 0 8px; color: #91a2a2; font-family: var(--mono); font-size: 8px; letter-spacing: .16em; }
+.fighter-roster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.fighter-roster-button { display: flex; min-width: 0; align-items: center; gap: 9px; padding: 8px; border: 1px solid #30434a; border-radius: 7px; background: linear-gradient(145deg, #1a2931, #111b22); color: #dce5df; cursor: pointer; text-align: left; transition: border-color .16s ease, transform .16s ease, background .16s ease; }
+.fighter-roster-button:hover { transform: translateY(-2px); border-color: #70878a; }
+.fighter-roster-button[aria-pressed="true"] { border-color: #d69a58; background: linear-gradient(145deg, #3b2b20, #1c2528); box-shadow: inset 0 0 0 1px rgb(214 154 88 / 20%), 0 0 14px rgb(214 154 88 / 10%); }
+.fighter-roster-button > span:last-child { display: grid; min-width: 0; gap: 4px; }
+.fighter-roster-button strong { overflow: hidden; font-family: Georgia, "Times New Roman", serif; font-size: 10px; letter-spacing: .08em; text-overflow: ellipsis; white-space: nowrap; }
+.fighter-roster-button small { overflow: hidden; color: #91a2a2; font-family: var(--mono); font-size: 7px; text-overflow: ellipsis; white-space: nowrap; }
+.fighter-roster-mark { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border: 1px solid rgb(255 255 255 / 20%); border-radius: 50%; color: #fff3dc; font-family: Georgia, "Times New Roman", serif; font-size: 15px; font-weight: 700; text-shadow: 0 1px 5px #111; }
+.rivet-mark { background: linear-gradient(145deg, #c77a3f, #354653 70%); }
+.switchback-mark { background: linear-gradient(145deg, #9bd5c5, #34474a 70%); }
+.glassline-mark { background: linear-gradient(145deg, #9d8bd4, #394457 70%); }
+.morrow-mark { background: linear-gradient(145deg, #c66d67, #493442 70%); }
 .fighter-hud { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); align-items: center; gap: 14px; margin: 22px 0 12px; }
 .fighter-health-card { min-width: 0; padding: 10px 12px; border: 1px solid #3c5157; border-radius: 7px; background: linear-gradient(145deg, #1a2a31, #111b22); box-shadow: inset 0 1px rgb(255 255 255 / 4%); }
 .fighter-name-row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: #e9eee8; font-family: Georgia, "Times New Roman", serif; font-size: 11px; letter-spacing: .12em; }
+.fighter-name-row strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fighter-name-row span { overflow: hidden; color: #91a2a2; font-family: var(--mono); font-size: 8px; letter-spacing: .08em; text-overflow: ellipsis; white-space: nowrap; }
 .fighter-health-track { height: 9px; overflow: hidden; border: 1px solid #070c10; border-radius: 99px; background: #080e13; }
 .fighter-health-fill { width: 100%; height: 100%; border-radius: inherit; transition: width .18s ease; }
@@ -376,6 +391,11 @@ dialog h2 { margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: u
   .poker-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .poker-seat { padding: 7px; }
   .playing-card.community-card { width: 45px; height: 64px; }
+  .fighter-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fighter-hud { grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1fr); gap: 6px; }
+  .fighter-health-card { padding: 8px; }
+  .fighter-round { width: 40px; height: 40px; font-size: 15px; }
+  .fighter-name-row { font-size: 9px; letter-spacing: .06em; }
   footer { flex-direction: column; gap: 7px; }
 }
 

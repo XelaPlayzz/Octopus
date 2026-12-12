@@ -36,7 +36,12 @@ const fighterStatus = document.querySelector("#fighter-status");
 const fighterRound = document.querySelector("#fighter-round");
 const fighterPlayerHealth = document.querySelector("#fighter-player-health");
 const fighterOpponentHealth = document.querySelector("#fighter-opponent-health");
+const fighterPlayerName = document.querySelector("#fighter-player-name");
+const fighterPlayerRole = document.querySelector("#fighter-player-role");
+const fighterOpponentName = document.querySelector("#fighter-opponent-name");
+const fighterOpponentRole = document.querySelector("#fighter-opponent-role");
 const fighterControls = [...document.querySelectorAll(".fighter-control")];
+const fighterRosterButtons = [...document.querySelectorAll(".fighter-roster-button")];
 const solitaireStatus = document.querySelector("#solitaire-status");
 const solitaireStockButton = document.querySelector("#solitaire-stock");
 const solitaireWaste = document.querySelector("#solitaire-waste");
@@ -88,10 +93,61 @@ let pokerRevealHands = false;
 let fighterState = null;
 let fighterContext = null;
 let fighterFrame = null;
+let selectedFighterId = "rivet";
 const fighterHeldActions = new Set();
 let solitaireState = null;
 let solitaireSelection = null;
 const pokerBotNames = ["Dusty", "Calamity", "Doc Holliday", "Sundance", "Belle", "Cactus Jack", "Red River", "Rattlesnake"];
+const fighterRoster = [
+  {
+    id: "rivet",
+    name: "Rivet",
+    role: "Rescue tech",
+    headgear: "helmet",
+    speed: 240,
+    lightDamage: 10,
+    heavyDamage: 19,
+    lightRange: 98,
+    heavyRange: 132,
+    colors: { primary: "#354653", secondary: "#c77a3f", accent: "#f5c46e", skin: "#bd896c" }
+  },
+  {
+    id: "switchback",
+    name: "Switchback",
+    role: "Kinetic runner",
+    headgear: "goggles",
+    speed: 282,
+    lightDamage: 8,
+    heavyDamage: 16,
+    lightRange: 108,
+    heavyRange: 142,
+    colors: { primary: "#34474a", secondary: "#765261", accent: "#9bd5c5", skin: "#c58d70" }
+  },
+  {
+    id: "glassline",
+    name: "Glassline",
+    role: "Field engineer",
+    headgear: "visor",
+    speed: 252,
+    lightDamage: 9,
+    heavyDamage: 21,
+    lightRange: 94,
+    heavyRange: 126,
+    colors: { primary: "#394457", secondary: "#71639a", accent: "#c5b7f0", skin: "#c28d73" }
+  },
+  {
+    id: "morrow",
+    name: "Morrow",
+    role: "Street medic",
+    headgear: "hood",
+    speed: 260,
+    lightDamage: 11,
+    heavyDamage: 17,
+    lightRange: 102,
+    heavyRange: 128,
+    colors: { primary: "#493842", secondary: "#a95854", accent: "#f0a878", skin: "#a97861" }
+  }
+];
 
 const playingCardSuits = [
   { name: "spades", symbol: "♠", color: "black" },
@@ -121,6 +177,9 @@ document.querySelector("#poker-exit-button").addEventListener("click", returnToL
 document.querySelector("#fighter-start-button").addEventListener("click", startFighterGame);
 document.querySelector("#fighter-restart-button").addEventListener("click", startFighterGame);
 document.querySelector("#fighter-exit-button").addEventListener("click", returnToLibrary);
+for (const button of fighterRosterButtons) {
+  button.addEventListener("click", () => chooseFighter(button.dataset.fighterId));
+}
 document.querySelector("#solitaire-start-button").addEventListener("click", startSolitaireGame);
 document.querySelector("#solitaire-new-game").addEventListener("click", startSolitaireGame);
 document.querySelector("#solitaire-exit-button").addEventListener("click", returnToLibrary);
@@ -1024,55 +1083,114 @@ function chooseDealerDiscards(hand) {
 
 function startFighterGame() {
   clearFighterGame();
+  showGame(fighterGame, "#fighter-title", "#fighter-start-button");
   fighterContext = fighterCanvas.getContext("2d");
   if (!fighterContext) {
     fighterStatus.textContent = "This browser can't draw the arena. Try opening the game in a modern browser.";
     return;
   }
 
+  const now = performance.now();
+  const playerConfig = getFighterConfig(selectedFighterId);
+  const opponentConfig = getRandomRival(playerConfig.id);
   fighterState = {
-    player: createArcadeFighter("Rivet", 300, 1, {
-      primary: "#354653",
-      secondary: "#c77a3f",
-      accent: "#f5c46e",
-      skin: "#bd896c",
-      helmet: true
-    }),
-    opponent: createArcadeFighter("Switchback", 660, -1, {
-      primary: "#34474a",
-      secondary: "#765261",
-      accent: "#9bd5c5",
-      skin: "#c58d70",
-      helmet: false
-    }),
+    player: createArcadeFighter(playerConfig, 300, 1),
+    opponent: createArcadeFighter(opponentConfig, 660, -1),
     timeLeft: 60,
     lastFrame: 0,
     lastShownSeconds: 60,
-    aiActionAt: performance.now() + 850,
+    aiActionAt: now + 850,
     opponentBlockUntil: 0,
     effects: [],
+    hitStopUntil: 0,
+    cameraShakeUntil: 0,
+    introUntil: now + 1100,
     finished: false
   };
+  updateFighterMatchup();
   fighterStatus.textContent = "Move with A/D or the arrow keys. J is a quick strike, K is a power strike, and L guards.";
-  showGame(fighterGame, "#fighter-title", "#fighter-start-button");
   updateFighterHud();
   fighterFrame = window.requestAnimationFrame(updateFighterFrame);
 }
 
-function createArcadeFighter(name, x, facing, colors) {
+function getFighterConfig(id) {
+  const fighter = fighterRoster.find((entry) => entry.id === id);
+  if (!fighter) throw new RangeError(`Unknown fighter: ${id}`);
+  return fighter;
+}
+
+function getRandomRival(playerId) {
+  const rivals = fighterRoster.filter((fighter) => fighter.id !== playerId);
+  return rivals[Math.floor(Math.random() * rivals.length)];
+}
+
+function chooseFighter(id) {
+  selectedFighterId = getFighterConfig(id).id;
+  for (const button of fighterRosterButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.fighterId === selectedFighterId));
+  }
+  if (!fighterState) return;
+
+  if (fighterFrame !== null) window.cancelAnimationFrame(fighterFrame);
+  const now = performance.now();
+  const playerConfig = getFighterConfig(selectedFighterId);
+  fighterState.player = createArcadeFighter(playerConfig, 300, 1);
+  fighterState.opponent = createArcadeFighter(getRandomRival(playerConfig.id), 660, -1);
+  fighterState.timeLeft = 60;
+  fighterState.lastFrame = now;
+  fighterState.lastShownSeconds = 60;
+  fighterState.aiActionAt = now + 850;
+  fighterState.opponentBlockUntil = 0;
+  fighterState.effects = [];
+  fighterState.hitStopUntil = 0;
+  fighterState.cameraShakeUntil = 0;
+  fighterState.introUntil = now + 800;
+  fighterState.finished = false;
+  fighterHeldActions.clear();
+  updateFighterMatchup();
+  updateFighterHud();
+  fighterStatus.textContent = `${playerConfig.name} selected. New round!`;
+  drawFighterArena(fighterContext, fighterState, now);
+  fighterFrame = window.requestAnimationFrame(updateFighterFrame);
+}
+
+function createArcadeFighter(config, x, facing) {
   return {
-    name,
+    id: config.id,
+    name: config.name,
+    role: config.role,
     x,
     facing,
-    colors,
+    colors: config.colors,
+    headgear: config.headgear,
+    speed: config.speed,
+    lightDamage: config.lightDamage,
+    heavyDamage: config.heavyDamage,
+    lightRange: config.lightRange,
+    heavyRange: config.heavyRange,
     health: 100,
     jumpHeight: 0,
     jumpVelocity: 0,
     blocking: false,
+    moving: false,
     attack: null,
     nextAttackAt: 0,
     hitUntil: 0
   };
+}
+
+function updateFighterMatchup() {
+  fighterPlayerName.textContent = fighterState.player.name.toUpperCase();
+  fighterPlayerRole.textContent = fighterState.player.role.toUpperCase();
+  fighterOpponentName.textContent = fighterState.opponent.name.toUpperCase();
+  fighterOpponentRole.textContent = fighterState.opponent.role.toUpperCase();
+  fighterCanvas.setAttribute(
+    "aria-label",
+    `${fighterState.player.name} faces ${fighterState.opponent.name} on a rain-swept city rooftop`
+  );
+  for (const button of fighterRosterButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.fighterId === fighterState.player.id));
+  }
 }
 
 function handleFighterKeyDown(event) {
@@ -1133,11 +1251,13 @@ function updateFighterFrame(timestamp) {
   }
   fighterFrame = null;
   const delta = fighterState.lastFrame
-    ? Math.min((timestamp - fighterState.lastFrame) / 1000, 0.05)
+    ? timestamp < fighterState.hitStopUntil
+      ? 0
+      : Math.min((timestamp - fighterState.lastFrame) / 1000, 0.05)
     : 0;
   fighterState.lastFrame = timestamp;
 
-  if (!fighterState.finished) {
+  if (!fighterState.finished && timestamp >= fighterState.hitStopUntil) {
     updateFighterPlayer(delta);
     updateFighterOpponent(delta, timestamp);
     updateFighterAttacks(timestamp);
@@ -1157,7 +1277,8 @@ function updateFighterPlayer(delta) {
   const player = fighterState.player;
   const opponent = fighterState.opponent;
   const movement = Number(fighterHeldActions.has("right")) - Number(fighterHeldActions.has("left"));
-  player.x = Math.max(90, Math.min(870, player.x + movement * 255 * delta));
+  player.moving = movement !== 0;
+  player.x = Math.max(90, Math.min(870, player.x + movement * player.speed * delta));
   player.facing = player.x < opponent.x ? 1 : -1;
   player.blocking = fighterHeldActions.has("block") && !player.attack;
   updateFighterJump(player, delta);
@@ -1169,10 +1290,11 @@ function updateFighterOpponent(delta, now) {
   const distance = Math.abs(player.x - opponent.x);
   opponent.facing = opponent.x < player.x ? 1 : -1;
   opponent.blocking = now < fighterState.opponentBlockUntil && !opponent.attack;
+  opponent.moving = distance > 142 && !opponent.attack;
   updateFighterJump(opponent, delta);
 
-  if (distance > 142 && !opponent.attack) {
-    opponent.x += Math.sign(player.x - opponent.x) * 112 * delta;
+  if (opponent.moving) {
+    opponent.x += Math.sign(player.x - opponent.x) * opponent.speed * 0.4 * delta;
   } else if (now >= fighterState.aiActionAt && !opponent.attack) {
     if (player.attack && Math.random() < 0.42) {
       fighterState.opponentBlockUntil = now + 520;
@@ -1205,13 +1327,15 @@ function updateFighterAttack(attacker, target, now) {
     attack.hit = true;
     const distance = Math.abs(target.x - attacker.x);
     const facingTarget = (target.x - attacker.x) * attacker.facing > 0;
-    const closeEnough = distance <= (heavy ? 132 : 98);
+    const closeEnough = distance <= (heavy ? attacker.heavyRange : attacker.lightRange);
     const sameLevel = Math.abs(target.jumpHeight - attacker.jumpHeight) < 112;
     if (facingTarget && closeEnough && sameLevel) {
       const guarded = target.blocking && target.facing === Math.sign(attacker.x - target.x);
-      const damage = guarded ? (heavy ? 4 : 2) : (heavy ? 19 : 10);
+      const damage = guarded ? (heavy ? 4 : 2) : heavy ? attacker.heavyDamage : attacker.lightDamage;
       target.health = Math.max(0, target.health - damage);
       target.hitUntil = now + 240;
+      fighterState.hitStopUntil = now + (guarded ? 36 : heavy ? 82 : 58);
+      fighterState.cameraShakeUntil = now + (guarded ? 50 : 150);
       target.x = Math.max(85, Math.min(875, target.x + attacker.facing * (guarded ? 5 : heavy ? 22 : 12)));
       fighterState.effects.push({
         x: target.x,
@@ -1234,8 +1358,8 @@ function finishFighterRound() {
   fighterStatus.textContent = playerHealth === opponentHealth
     ? "Time! It's a draw. Run it back."
     : playerHealth > opponentHealth
-      ? "Rivet takes the rooftop. Fight again?"
-      : "Switchback wins this round. Try again?";
+      ? `${fighterState.player.name} takes the rooftop. Fight again?`
+      : `${fighterState.opponent.name} wins this round. Try again?`;
 }
 
 function updateFighterHud() {
@@ -1251,10 +1375,31 @@ function updateFighterHud() {
 }
 
 function drawFighterArena(context, state, now) {
+  const shake = now < state.cameraShakeUntil ? (state.cameraShakeUntil - now) / 150 * 4 : 0;
+  context.save();
+  if (shake) context.translate(Math.sin(now * 0.23) * shake, Math.cos(now * 0.19) * shake * 0.55);
   drawFighterCity(context, now);
   drawFighterCharacter(context, state.player, now);
   drawFighterCharacter(context, state.opponent, now);
   for (const effect of state.effects) drawFighterImpact(context, effect, now);
+  context.restore();
+
+  if (now < state.introUntil) {
+    const alpha = Math.min(1, (state.introUntil - now) / 180);
+    context.save();
+    context.globalAlpha = alpha;
+    context.fillStyle = "rgb(5 10 16 / 56%)";
+    context.fillRect(0, 0, 960, 400);
+    context.textAlign = "center";
+    context.fillStyle = "#f3d9a1";
+    context.font = "700 13px sans-serif";
+    context.fillText("ROOFTOP SHOWDOWN", 480, 184);
+    context.fillStyle = "#f7f3e8";
+    context.font = "900 36px Georgia, serif";
+    context.fillText("ENGAGE", 480, 226);
+    context.restore();
+  }
+
   if (state.finished) {
     context.fillStyle = "rgb(5 10 16 / 48%)";
     context.fillRect(0, 0, 960, 400);
@@ -1331,7 +1476,16 @@ function drawFighterCity(context, now) {
 
 function drawFighterCharacter(context, fighter, now) {
   const ground = 327 - fighter.jumpHeight;
-  const bob = fighter.jumpHeight ? 0 : Math.sin(now / 95 + fighter.x) * 1.5;
+  const stride = fighter.moving ? Math.sin(now / 58 + fighter.x) * 12 : 0;
+  const bob = fighter.jumpHeight ? 0 : fighter.moving ? Math.abs(Math.sin(now / 58 + fighter.x)) * 3 : Math.sin(now / 190 + fighter.x) * 1.2;
+  const attackAge = fighter.attack ? now - fighter.attack.startedAt : 0;
+  const heavy = fighter.attack?.type === "heavy";
+  const windup = heavy ? 230 : 135;
+  const duration = heavy ? 570 : 370;
+  const attacking = fighter.attack && attackAge > windup - 55 && attackAge < duration - 90;
+  const attackProgress = Math.max(0, Math.min(1, (attackAge - windup) / (duration - windup)));
+  const lunge = attacking ? Math.sin(attackProgress * Math.PI) * (heavy ? 20 : 12) : 0;
+  const recoil = now < fighter.hitUntil ? Math.sin(now * 0.11) * 3 : 0;
   context.save();
   context.globalAlpha = 0.38;
   context.fillStyle = "#02060a";
@@ -1341,34 +1495,34 @@ function drawFighterCharacter(context, fighter, now) {
   context.restore();
 
   context.save();
-  context.translate(fighter.x, ground + bob);
+  context.translate(fighter.x + fighter.facing * lunge + recoil, ground + bob);
   context.scale(fighter.facing, 1);
   const colors = fighter.colors;
   const hurt = now < fighter.hitUntil;
-  const attackAge = fighter.attack ? now - fighter.attack.startedAt : 0;
-  const attacking = fighter.attack && attackAge > 100 && attackAge < 330;
-  const heavy = fighter.attack?.type === "heavy";
+  const crouch = fighter.blocking ? 6 : 0;
 
   context.lineCap = "round";
   context.lineJoin = "round";
   context.strokeStyle = hurt ? "#f5c46e" : "#14191d";
   context.lineWidth = 15;
   context.beginPath();
-  context.moveTo(-8, -56);
-  context.lineTo(-14, -30 + bob);
-  context.lineTo(-13, -5);
-  context.moveTo(9, -56);
-  context.lineTo(15, -29 - bob);
-  context.lineTo(18, -5);
+  context.moveTo(-8, -56 + crouch);
+  context.lineTo(-14 - stride, -30 + bob + crouch);
+  context.lineTo(-13 - stride * 0.55, -5);
+  context.moveTo(9, -56 + crouch);
+  context.lineTo(15 + stride, -29 - bob + crouch);
+  context.lineTo(18 + stride * 0.55, -5);
   context.stroke();
+  context.fillStyle = "#151a1e";
+  context.fillRect(-26 - stride * 0.55, -9, 22, 9);
   context.fillStyle = colors.secondary;
-  context.fillRect(-25, -7, 20, 7);
+  context.fillRect(-24 - stride * 0.55, -6, 12, 2);
   context.fillStyle = "#161b20";
-  context.fillRect(7, -7, 21, 7);
+  context.fillRect(7 + stride * 0.55, -9, 23, 9);
   context.fillStyle = colors.accent;
-  context.fillRect(9, -5, 9, 2);
+  context.fillRect(10 + stride * 0.55, -6, 10, 2);
 
-  const torso = context.createLinearGradient(-24, -120, 25, -55);
+  const torso = context.createLinearGradient(-28, -122 + crouch, 28, -52 + crouch);
   torso.addColorStop(0, colors.secondary);
   torso.addColorStop(0.28, colors.primary);
   torso.addColorStop(1, "#19242b");
@@ -1376,51 +1530,61 @@ function drawFighterCharacter(context, fighter, now) {
   context.strokeStyle = "#12181c";
   context.lineWidth = 3;
   context.beginPath();
-  context.moveTo(-18, -119);
-  context.lineTo(-26, -104);
-  context.lineTo(-19, -68);
-  context.lineTo(-12, -57);
-  context.lineTo(14, -57);
-  context.lineTo(23, -72);
-  context.lineTo(26, -105);
-  context.lineTo(15, -119);
+  context.moveTo(-18, -119 + crouch);
+  context.lineTo(-27, -104 + crouch);
+  context.lineTo(-20, -69 + crouch);
+  context.lineTo(-12, -57 + crouch);
+  context.lineTo(14, -57 + crouch);
+  context.lineTo(23, -72 + crouch);
+  context.lineTo(26, -105 + crouch);
+  context.lineTo(15, -119 + crouch);
   context.closePath();
   context.fill();
   context.stroke();
   context.fillStyle = colors.accent;
   context.beginPath();
-  context.moveTo(-16, -111);
-  context.lineTo(-7, -115);
-  context.lineTo(-2, -74);
-  context.lineTo(-13, -77);
+  context.moveTo(-16, -111 + crouch);
+  context.lineTo(-7, -115 + crouch);
+  context.lineTo(-2, -74 + crouch);
+  context.lineTo(-13, -77 + crouch);
   context.closePath();
   context.fill();
   context.fillStyle = "rgb(12 19 24 / 76%)";
-  context.fillRect(-13, -96, 27, 16);
+  context.fillRect(-13, -96 + crouch, 27, 16);
   context.strokeStyle = "rgb(242 226 198 / 46%)";
   context.lineWidth = 1.5;
   context.beginPath();
-  context.moveTo(-11, -92);
-  context.lineTo(10, -92);
-  context.moveTo(-10, -86);
-  context.lineTo(8, -86);
+  context.moveTo(-11, -92 + crouch);
+  context.lineTo(10, -92 + crouch);
+  context.moveTo(-10, -86 + crouch);
+  context.lineTo(8, -86 + crouch);
   context.stroke();
 
-  const frontFist = attacking ? (heavy ? 63 : 52) : fighter.blocking ? 24 : 34;
-  const frontY = fighter.blocking ? -124 : -101;
-  context.strokeStyle = "#171b20";
-  context.lineWidth = 16;
+  context.fillStyle = "#151d22";
+  context.fillRect(-21, -62 + crouch, 39, 5);
+  context.fillStyle = colors.accent;
+  context.fillRect(-2, -64 + crouch, 9, 8);
+  context.fillStyle = colors.primary;
   context.beginPath();
-  context.moveTo(-16, -107);
-  context.lineTo(-32, -91);
-  context.lineTo(-22, -79);
-  context.moveTo(17, -108);
-  context.lineTo(attacking ? frontFist - 12 : 22, attacking ? frontY + 2 : frontY + 15);
+  context.ellipse(-23, -108 + crouch, 8, 12, -0.3, 0, Math.PI * 2);
+  context.ellipse(22, -108 + crouch, 8, 12, 0.3, 0, Math.PI * 2);
+  context.fill();
+
+  const frontFist = attacking ? (heavy ? 72 : 60) : fighter.blocking ? 24 : 34;
+  const frontY = fighter.blocking ? -124 + crouch : attacking ? -102 : -101;
+  context.strokeStyle = "#171b20";
+  context.lineWidth = fighter.blocking ? 18 : 15;
+  context.beginPath();
+  context.moveTo(-16, -107 + crouch);
+  context.lineTo(-32, -91 + crouch);
+  context.lineTo(-22, -79 + crouch);
+  context.moveTo(17, -108 + crouch);
+  context.lineTo(attacking ? frontFist - 12 : fighter.blocking ? frontFist - 10 : 22, attacking ? frontY + 2 : frontY + 15);
   context.lineTo(frontFist, frontY);
   context.stroke();
   context.fillStyle = colors.secondary;
   context.beginPath();
-  context.arc(frontFist, frontY, 10, 0, Math.PI * 2);
+  context.arc(frontFist, frontY, fighter.blocking ? 11 : 10, 0, Math.PI * 2);
   context.fill();
   context.strokeStyle = colors.accent;
   context.lineWidth = 2;
@@ -1429,39 +1593,52 @@ function drawFighterCharacter(context, fighter, now) {
   context.stroke();
   context.fillStyle = colors.secondary;
   context.beginPath();
-  context.arc(-22, -79, 9, 0, Math.PI * 2);
+  context.arc(-22, -79 + crouch, 9, 0, Math.PI * 2);
   context.fill();
 
   context.fillStyle = colors.skin;
   context.beginPath();
-  context.ellipse(3, -139, 16, 20, -0.08, 0, Math.PI * 2);
+  context.ellipse(3, -139 + crouch, 16, 20, -0.08, 0, Math.PI * 2);
   context.fill();
   context.fillStyle = colors.primary;
   context.beginPath();
-  if (colors.helmet) {
-    context.moveTo(-14, -145);
-    context.quadraticCurveTo(-12, -167, 8, -160);
-    context.quadraticCurveTo(20, -154, 19, -139);
-    context.lineTo(11, -143);
-    context.lineTo(-13, -139);
+  if (fighter.headgear === "helmet") {
+    context.moveTo(-14, -145 + crouch);
+    context.quadraticCurveTo(-12, -167 + crouch, 8, -160 + crouch);
+    context.quadraticCurveTo(20, -154 + crouch, 19, -139 + crouch);
+    context.lineTo(11, -143 + crouch);
+    context.lineTo(-13, -139 + crouch);
+  } else if (fighter.headgear === "hood") {
+    context.moveTo(-16, -138 + crouch);
+    context.quadraticCurveTo(-18, -166 + crouch, 6, -162 + crouch);
+    context.quadraticCurveTo(22, -157 + crouch, 20, -136 + crouch);
+    context.lineTo(12, -145 + crouch);
+    context.lineTo(-12, -143 + crouch);
   } else {
-    context.moveTo(-13, -145);
-    context.quadraticCurveTo(-7, -163, 11, -157);
-    context.lineTo(18, -146);
-    context.lineTo(9, -148);
+    context.moveTo(-13, -145 + crouch);
+    context.quadraticCurveTo(-7, -163 + crouch, 11, -157 + crouch);
+    context.lineTo(18, -146 + crouch);
+    context.lineTo(9, -148 + crouch);
   }
   context.closePath();
   context.fill();
-  context.fillStyle = colors.accent;
-  context.fillRect(5, -146, 12, 3);
+  context.fillStyle = fighter.headgear === "goggles" ? "#d28b62" : colors.accent;
+  context.fillRect(5, -146 + crouch, 12, fighter.headgear === "goggles" ? 5 : 3);
+  if (fighter.headgear === "visor") {
+    context.fillStyle = "rgb(10 19 28 / 70%)";
+    context.fillRect(-8, -146 + crouch, 24, 8);
+    context.strokeStyle = colors.accent;
+    context.lineWidth = 1.5;
+    context.strokeRect(-7, -145 + crouch, 22, 6);
+  }
   context.fillStyle = "#10171b";
-  context.fillRect(10, -132, 7, 3);
+  context.fillRect(10, -132 + crouch, 7, 3);
 
   if (attacking) {
     context.strokeStyle = heavy ? "rgb(245 196 110 / 76%)" : "rgb(236 231 211 / 54%)";
     context.lineWidth = heavy ? 4 : 2;
     context.beginPath();
-    context.arc(frontFist + 8, frontY, heavy ? 25 : 17, -1.1, 0.9);
+    context.arc(frontFist + 8, frontY, heavy ? 29 : 19, -1.1, 0.9);
     context.stroke();
   }
   context.restore();
