@@ -74,6 +74,7 @@ let pokerCurrentBet = 0;
 let pokerMinRaise = 50;
 let pokerActed = new Set();
 let pokerHandNumber = 0;
+let pokerSettledPot = 0;
 let pokerBotTimer = null;
 let pokerStarted = false;
 let pokerRevealHands = false;
@@ -408,6 +409,7 @@ function startPokerTable() {
     ...pokerBotNames.map((name, index) => ({ id: index + 1, name, isHuman: false, stack: 5000 }))
   ];
   pokerHandNumber = 0;
+  pokerSettledPot = 0;
   pokerButtonIndex = 0;
   pokerStarted = true;
   showGame(pokerGame, "#poker-title", "#poker-start-button");
@@ -433,6 +435,7 @@ function beginPokerHand(rotateButton) {
   pokerCommunityCards = [];
   pokerCurrentActor = -1;
   pokerCurrentBet = 0;
+  pokerSettledPot = 0;
   pokerMinRaise = 50;
   pokerActed = new Set();
   pokerRevealHands = false;
@@ -756,7 +759,10 @@ function renderPokerTable() {
     }
   }
   pokerCommunity.replaceChildren(communityFragment);
-  pokerPot.textContent = formatPokerChips(pokerPlayers.reduce((total, player) => total + player.committed, 0));
+  const visiblePot = pokerStage === "settled"
+    ? pokerSettledPot
+    : pokerPlayers.reduce((total, player) => total + player.committed, 0);
+  pokerPot.textContent = formatPokerChips(visiblePot);
   pokerStageLabel.textContent = pokerStage === "settled"
     ? "HAND COMPLETE"
     : `${pokerStage.toUpperCase()} · ${pokerCommunityCards.length}/5 COMMUNITY CARDS`;
@@ -780,7 +786,12 @@ function renderPokerTable() {
 
 function awardPokerPotToLastPlayer(winner) {
   const pot = pokerPlayers.reduce((total, player) => total + player.committed, 0);
+  pokerSettledPot = pot;
   winner.stack += pot;
+  for (const player of pokerPlayers) {
+    player.committed = 0;
+    player.streetBet = 0;
+  }
   winner.lastAction = `Wins ${formatPokerChips(pot)}`;
   pokerStage = "settled";
   pokerCurrentActor = -1;
@@ -797,25 +808,38 @@ function settlePokerShowdown() {
   }
   const levels = [...new Set(pokerPlayers.map((player) => player.committed).filter((amount) => amount > 0))]
     .sort((a, b) => a - b);
+  pokerSettledPot = pokerPlayers.reduce((total, player) => total + player.committed, 0);
   let previousLevel = 0;
+  let pendingPot = 0;
+  let lastPotWinners = [];
   const winners = new Map();
   for (const level of levels) {
     const contributors = pokerPlayers.filter((player) => player.committed >= level);
     const pot = (level - previousLevel) * contributors.length;
     const eligible = contributors.filter((player) => !player.folded);
     previousLevel = level;
-    if (!eligible.length) continue;
+    if (!eligible.length) {
+      pendingPot += pot;
+      continue;
+    }
     let winningHand = eligible[0].handRank;
     for (const player of eligible.slice(1)) {
       if (comparePokerHands(player.handRank, winningHand) > 0) winningHand = player.handRank;
     }
     const potWinners = eligible.filter((player) => comparePokerHands(player.handRank, winningHand) === 0);
-    awardPokerChips(potWinners, pot);
+    awardPokerChips(potWinners, pot + pendingPot);
+    pendingPot = 0;
+    lastPotWinners = potWinners;
     for (const player of potWinners) winners.set(player.id, player);
   }
 
+  if (pendingPot && lastPotWinners.length) awardPokerChips(lastPotWinners, pendingPot);
   for (const player of winners.values()) {
     player.lastAction = `Wins with ${player.handRank.name}`;
+  }
+  for (const player of pokerPlayers) {
+    player.committed = 0;
+    player.streetBet = 0;
   }
   pokerStage = "settled";
   pokerCurrentActor = -1;
