@@ -8,7 +8,7 @@ Open `index.html` in a browser. Choose a category and point value, then enter yo
 
 The board and its five categories are generated from the local calendar date, so they refresh at midnight local time. Code Breaker fetches a batch of random words from the [Random Word API](https://random-word-api.vercel.app/) and saves them for that day's board. An internet connection is needed to refresh the word list; if the service is unavailable, the game uses its built-in backup list.
 
-Select **MINI-GAMES** for Memory Match, Blackjack against the dealer, nine-seat Texas Hold'em Poker with play chips, or click-to-move Klondike Solitaire. Poker is western-themed and uses no real money.
+Select **MINI-GAMES** for Memory Match, Blackjack against the dealer, nine-seat Texas Hold'em Poker with play chips, Rooftop Brawl (an original one-on-one arcade fighter), or click-to-move Klondike Solitaire. Poker is western-themed and uses no real money.
 
 ## Customize
 

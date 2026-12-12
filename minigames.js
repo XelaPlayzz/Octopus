@@ -6,8 +6,9 @@ const minigameLibrary = document.querySelector("#minigame-library");
 const memoryGame = document.querySelector("#memory-game");
 const blackjackGame = document.querySelector("#blackjack-game");
 const pokerGame = document.querySelector("#poker-game");
+const fighterGame = document.querySelector("#fighter-game");
 const solitaireGame = document.querySelector("#solitaire-game");
-const gamePanels = [memoryGame, blackjackGame, pokerGame, solitaireGame];
+const gamePanels = [memoryGame, blackjackGame, pokerGame, fighterGame, solitaireGame];
 const memoryBoard = document.querySelector("#memory-board");
 const memoryMoves = document.querySelector("#memory-moves");
 const memoryPairs = document.querySelector("#memory-pairs");
@@ -30,6 +31,12 @@ const pokerFoldButton = document.querySelector("#poker-fold");
 const pokerCallButton = document.querySelector("#poker-call");
 const pokerRaiseButton = document.querySelector("#poker-raise");
 const pokerNextHandButton = document.querySelector("#poker-next-hand");
+const fighterCanvas = document.querySelector("#fighter-canvas");
+const fighterStatus = document.querySelector("#fighter-status");
+const fighterRound = document.querySelector("#fighter-round");
+const fighterPlayerHealth = document.querySelector("#fighter-player-health");
+const fighterOpponentHealth = document.querySelector("#fighter-opponent-health");
+const fighterControls = [...document.querySelectorAll(".fighter-control")];
 const solitaireStatus = document.querySelector("#solitaire-status");
 const solitaireStockButton = document.querySelector("#solitaire-stock");
 const solitaireWaste = document.querySelector("#solitaire-waste");
@@ -78,6 +85,10 @@ let pokerSettledPot = 0;
 let pokerBotTimer = null;
 let pokerStarted = false;
 let pokerRevealHands = false;
+let fighterState = null;
+let fighterContext = null;
+let fighterFrame = null;
+const fighterHeldActions = new Set();
 let solitaireState = null;
 let solitaireSelection = null;
 const pokerBotNames = ["Dusty", "Calamity", "Doc Holliday", "Sundance", "Belle", "Cactus Jack", "Red River", "Rattlesnake"];
@@ -107,10 +118,33 @@ document.querySelector("#poker-fold").addEventListener("click", () => makePlayer
 document.querySelector("#poker-call").addEventListener("click", () => makePlayerPokerAction("call"));
 document.querySelector("#poker-raise").addEventListener("click", () => makePlayerPokerAction("raise"));
 document.querySelector("#poker-exit-button").addEventListener("click", returnToLibrary);
+document.querySelector("#fighter-start-button").addEventListener("click", startFighterGame);
+document.querySelector("#fighter-restart-button").addEventListener("click", startFighterGame);
+document.querySelector("#fighter-exit-button").addEventListener("click", returnToLibrary);
 document.querySelector("#solitaire-start-button").addEventListener("click", startSolitaireGame);
 document.querySelector("#solitaire-new-game").addEventListener("click", startSolitaireGame);
 document.querySelector("#solitaire-exit-button").addEventListener("click", returnToLibrary);
 document.querySelector("#solitaire-stock").addEventListener("click", drawSolitaireStock);
+
+for (const button of fighterControls) {
+  const action = button.dataset.fighterAction;
+  if (["left", "right", "block"].includes(action)) {
+    button.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      fighterHeldActions.add(action);
+      if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
+    });
+    for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      button.addEventListener(eventName, () => fighterHeldActions.delete(action));
+    }
+  } else {
+    button.addEventListener("click", () => performFighterAction(action));
+  }
+}
+
+document.addEventListener("keydown", handleFighterKeyDown);
+document.addEventListener("keyup", handleFighterKeyUp);
+window.addEventListener("blur", () => fighterHeldActions.clear());
 
 function showView(view) {
   const showDaily = view === "daily";
@@ -153,6 +187,7 @@ function showGame(panel, focusSelector, returnSelector) {
 function returnToLibrary(restoreFocus = true) {
   clearRevealTimer();
   clearPokerBotTimer();
+  clearFighterGame();
   cards = [];
   firstCard = null;
   moves = 0;
@@ -172,6 +207,14 @@ function clearRevealTimer() {
     window.clearTimeout(revealTimer);
     revealTimer = null;
   }
+}
+
+function clearFighterGame() {
+  if (fighterFrame !== null) window.cancelAnimationFrame(fighterFrame);
+  fighterFrame = null;
+  fighterContext = null;
+  fighterState = null;
+  fighterHeldActions.clear();
 }
 
 function handleCardClick(card) {
@@ -977,6 +1020,469 @@ function chooseDealerDiscards(hand) {
   }
   const keep = new Set(keepIndexes);
   return new Set(hand.map((_, index) => index).filter((index) => !keep.has(index)));
+}
+
+function startFighterGame() {
+  clearFighterGame();
+  fighterContext = fighterCanvas.getContext("2d");
+  if (!fighterContext) {
+    fighterStatus.textContent = "This browser can't draw the arena. Try opening the game in a modern browser.";
+    return;
+  }
+
+  fighterState = {
+    player: createArcadeFighter("Rivet", 300, 1, {
+      primary: "#354653",
+      secondary: "#c77a3f",
+      accent: "#f5c46e",
+      skin: "#bd896c",
+      helmet: true
+    }),
+    opponent: createArcadeFighter("Switchback", 660, -1, {
+      primary: "#34474a",
+      secondary: "#765261",
+      accent: "#9bd5c5",
+      skin: "#c58d70",
+      helmet: false
+    }),
+    timeLeft: 60,
+    lastFrame: 0,
+    lastShownSeconds: 60,
+    aiActionAt: performance.now() + 850,
+    opponentBlockUntil: 0,
+    effects: [],
+    finished: false
+  };
+  fighterStatus.textContent = "Move with A/D or the arrow keys. J is a quick strike, K is a power strike, and L guards.";
+  showGame(fighterGame, "#fighter-title", "#fighter-start-button");
+  updateFighterHud();
+  fighterFrame = window.requestAnimationFrame(updateFighterFrame);
+}
+
+function createArcadeFighter(name, x, facing, colors) {
+  return {
+    name,
+    x,
+    facing,
+    colors,
+    health: 100,
+    jumpHeight: 0,
+    jumpVelocity: 0,
+    blocking: false,
+    attack: null,
+    nextAttackAt: 0,
+    hitUntil: 0
+  };
+}
+
+function handleFighterKeyDown(event) {
+  if (!fighterState || fighterState.finished) return;
+  const action = {
+    arrowleft: "left",
+    a: "left",
+    arrowright: "right",
+    d: "right",
+    " ": "jump",
+    w: "jump",
+    j: "light",
+    k: "heavy",
+    l: "block"
+  }[event.key.toLowerCase()];
+  if (!action) return;
+  event.preventDefault();
+  if (["left", "right", "block"].includes(action)) {
+    fighterHeldActions.add(action);
+  } else if (!event.repeat) {
+    performFighterAction(action);
+  }
+}
+
+function handleFighterKeyUp(event) {
+  const action = {
+    arrowleft: "left",
+    a: "left",
+    arrowright: "right",
+    d: "right",
+    l: "block"
+  }[event.key.toLowerCase()];
+  if (action) fighterHeldActions.delete(action);
+}
+
+function performFighterAction(action) {
+  if (!fighterState || fighterState.finished) return;
+  const player = fighterState.player;
+  if (action === "jump") {
+    if (player.jumpHeight === 0) player.jumpVelocity = 455;
+  } else if (action === "light" || action === "heavy") {
+    startFighterAttack(player, fighterState.opponent, action, performance.now());
+  }
+}
+
+function startFighterAttack(attacker, target, type, now) {
+  if (attacker.attack || attacker.blocking || now < attacker.nextAttackAt) return;
+  const heavy = type === "heavy";
+  attacker.attack = { type, startedAt: now, hit: false };
+  attacker.nextAttackAt = now + (heavy ? 850 : 430);
+  attacker.blocking = false;
+}
+
+function updateFighterFrame(timestamp) {
+  if (!fighterState || !fighterContext) {
+    fighterFrame = null;
+    return;
+  }
+  fighterFrame = null;
+  const delta = fighterState.lastFrame
+    ? Math.min((timestamp - fighterState.lastFrame) / 1000, 0.05)
+    : 0;
+  fighterState.lastFrame = timestamp;
+
+  if (!fighterState.finished) {
+    updateFighterPlayer(delta);
+    updateFighterOpponent(delta, timestamp);
+    updateFighterAttacks(timestamp);
+    fighterState.timeLeft = Math.max(0, fighterState.timeLeft - delta);
+    if (fighterState.player.health <= 0 || fighterState.opponent.health <= 0 || fighterState.timeLeft <= 0) {
+      finishFighterRound();
+    }
+    updateFighterHud();
+  }
+
+  fighterState.effects = fighterState.effects.filter((effect) => timestamp < effect.expiresAt);
+  drawFighterArena(fighterContext, fighterState, timestamp);
+  if (!fighterState.finished) fighterFrame = window.requestAnimationFrame(updateFighterFrame);
+}
+
+function updateFighterPlayer(delta) {
+  const player = fighterState.player;
+  const opponent = fighterState.opponent;
+  const movement = Number(fighterHeldActions.has("right")) - Number(fighterHeldActions.has("left"));
+  player.x = Math.max(90, Math.min(870, player.x + movement * 255 * delta));
+  player.facing = player.x < opponent.x ? 1 : -1;
+  player.blocking = fighterHeldActions.has("block") && !player.attack;
+  updateFighterJump(player, delta);
+}
+
+function updateFighterOpponent(delta, now) {
+  const opponent = fighterState.opponent;
+  const player = fighterState.player;
+  const distance = Math.abs(player.x - opponent.x);
+  opponent.facing = opponent.x < player.x ? 1 : -1;
+  opponent.blocking = now < fighterState.opponentBlockUntil && !opponent.attack;
+  updateFighterJump(opponent, delta);
+
+  if (distance > 142 && !opponent.attack) {
+    opponent.x += Math.sign(player.x - opponent.x) * 112 * delta;
+  } else if (now >= fighterState.aiActionAt && !opponent.attack) {
+    if (player.attack && Math.random() < 0.42) {
+      fighterState.opponentBlockUntil = now + 520;
+      fighterState.aiActionAt = now + 650;
+    } else {
+      startFighterAttack(opponent, player, Math.random() < 0.28 ? "heavy" : "light", now);
+      fighterState.aiActionAt = now + 550 + Math.random() * 480;
+    }
+  }
+}
+
+function updateFighterJump(fighter, delta) {
+  if (fighter.jumpHeight <= 0 && fighter.jumpVelocity <= 0) return;
+  fighter.jumpVelocity -= 1250 * delta;
+  fighter.jumpHeight = Math.max(0, fighter.jumpHeight + fighter.jumpVelocity * delta);
+  if (fighter.jumpHeight === 0) fighter.jumpVelocity = 0;
+}
+
+function updateFighterAttacks(now) {
+  updateFighterAttack(fighterState.player, fighterState.opponent, now);
+  updateFighterAttack(fighterState.opponent, fighterState.player, now);
+}
+
+function updateFighterAttack(attacker, target, now) {
+  if (!attacker.attack) return;
+  const attack = attacker.attack;
+  const heavy = attack.type === "heavy";
+  const age = now - attack.startedAt;
+  if (!attack.hit && age >= (heavy ? 230 : 135)) {
+    attack.hit = true;
+    const distance = Math.abs(target.x - attacker.x);
+    const facingTarget = (target.x - attacker.x) * attacker.facing > 0;
+    const closeEnough = distance <= (heavy ? 132 : 98);
+    const sameLevel = Math.abs(target.jumpHeight - attacker.jumpHeight) < 112;
+    if (facingTarget && closeEnough && sameLevel) {
+      const guarded = target.blocking && target.facing === Math.sign(attacker.x - target.x);
+      const damage = guarded ? (heavy ? 4 : 2) : (heavy ? 19 : 10);
+      target.health = Math.max(0, target.health - damage);
+      target.hitUntil = now + 240;
+      target.x = Math.max(85, Math.min(875, target.x + attacker.facing * (guarded ? 5 : heavy ? 22 : 12)));
+      fighterState.effects.push({
+        x: target.x,
+        y: 242 - target.jumpHeight,
+        color: guarded ? "#9bd5c5" : heavy ? "#f5c46e" : "#f4e3c3",
+        expiresAt: now + 320
+      });
+      fighterStatus.textContent = guarded
+        ? `${target.name} guarded the ${heavy ? "power" : "quick"} strike.`
+        : `${attacker.name} lands a ${heavy ? "power" : "quick"} strike!`;
+    }
+  }
+  if (age >= (heavy ? 570 : 370)) attacker.attack = null;
+}
+
+function finishFighterRound() {
+  fighterState.finished = true;
+  const playerHealth = fighterState.player.health;
+  const opponentHealth = fighterState.opponent.health;
+  fighterStatus.textContent = playerHealth === opponentHealth
+    ? "Time! It's a draw. Run it back."
+    : playerHealth > opponentHealth
+      ? "Rivet takes the rooftop. Fight again?"
+      : "Switchback wins this round. Try again?";
+}
+
+function updateFighterHud() {
+  const playerHealth = fighterState.player.health;
+  const opponentHealth = fighterState.opponent.health;
+  fighterPlayerHealth.style.width = `${playerHealth}%`;
+  fighterOpponentHealth.style.width = `${opponentHealth}%`;
+  const seconds = Math.ceil(fighterState.timeLeft);
+  if (seconds !== fighterState.lastShownSeconds) {
+    fighterState.lastShownSeconds = seconds;
+    fighterRound.textContent = String(seconds).padStart(2, "0");
+  }
+}
+
+function drawFighterArena(context, state, now) {
+  drawFighterCity(context, now);
+  drawFighterCharacter(context, state.player, now);
+  drawFighterCharacter(context, state.opponent, now);
+  for (const effect of state.effects) drawFighterImpact(context, effect, now);
+  if (state.finished) {
+    context.fillStyle = "rgb(5 10 16 / 48%)";
+    context.fillRect(0, 0, 960, 400);
+    context.fillStyle = "#f4dfb7";
+    context.font = "700 30px Georgia, serif";
+    context.textAlign = "center";
+    context.fillText(playerWonFighterRound(state) ? "ROOFTOP HELD" : "ROUND OVER", 480, 190);
+    context.font = "12px sans-serif";
+    context.fillStyle = "#cad7d4";
+    context.fillText("Choose FIGHT AGAIN for another round", 480, 220);
+  }
+}
+
+function playerWonFighterRound(state) {
+  return state.player.health > state.opponent.health;
+}
+
+function drawFighterCity(context, now) {
+  const sky = context.createLinearGradient(0, 0, 0, 340);
+  sky.addColorStop(0, "#091522");
+  sky.addColorStop(0.58, "#182b3a");
+  sky.addColorStop(1, "#654b48");
+  context.fillStyle = sky;
+  context.fillRect(0, 0, 960, 400);
+
+  const glow = context.createRadialGradient(690, 235, 8, 690, 235, 260);
+  glow.addColorStop(0, "rgb(223 139 93 / 24%)");
+  glow.addColorStop(1, "rgb(223 139 93 / 0%)");
+  context.fillStyle = glow;
+  context.fillRect(420, 0, 540, 340);
+
+  const buildings = [
+    [0, 92, 176], [105, 78, 126], [197, 118, 205], [326, 77, 148],
+    [414, 103, 186], [529, 83, 129], [621, 128, 218], [762, 91, 157], [862, 98, 198]
+  ];
+  for (let building = 0; building < buildings.length; building++) {
+    const [x, width, height] = buildings[building];
+    const top = 315 - height;
+    context.fillStyle = building % 2 ? "#111e29" : "#0d1924";
+    context.fillRect(x, top, width, height + 12);
+    context.fillStyle = "rgb(214 164 112 / 24%)";
+    for (let row = 0; row < Math.floor(height / 25); row++) {
+      for (let column = 0; column < Math.floor(width / 18); column++) {
+        if ((row * 3 + column * 5 + building) % 4 !== 0) {
+          context.fillRect(x + 9 + column * 18, top + 12 + row * 25, 5, 9);
+        }
+      }
+    }
+  }
+
+  context.fillStyle = "#101820";
+  context.fillRect(0, 325, 960, 75);
+  context.fillStyle = "#28333a";
+  context.fillRect(0, 324, 960, 3);
+  context.strokeStyle = "rgb(202 153 126 / 18%)";
+  context.lineWidth = 1;
+  for (let line = 0; line < 16; line++) {
+    const x = line * 71 - 60;
+    context.beginPath();
+    context.moveTo(480 + (x - 480) * 0.18, 327);
+    context.lineTo(x, 400);
+    context.stroke();
+  }
+  context.strokeStyle = "rgb(164 194 203 / 24%)";
+  for (let drop = 0; drop < 44; drop++) {
+    const x = (drop * 137 + now * (0.03 + drop % 3 * 0.008)) % 960;
+    const y = (drop * 53 + now * (0.12 + drop % 4 * 0.025)) % 320;
+    context.beginPath();
+    context.moveTo(x, y);
+    context.lineTo(x - 4, y + 10);
+    context.stroke();
+  }
+}
+
+function drawFighterCharacter(context, fighter, now) {
+  const ground = 327 - fighter.jumpHeight;
+  const bob = fighter.jumpHeight ? 0 : Math.sin(now / 95 + fighter.x) * 1.5;
+  context.save();
+  context.globalAlpha = 0.38;
+  context.fillStyle = "#02060a";
+  context.beginPath();
+  context.ellipse(fighter.x, 329, Math.max(17, 34 - fighter.jumpHeight * 0.06), 7, 0, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+
+  context.save();
+  context.translate(fighter.x, ground + bob);
+  context.scale(fighter.facing, 1);
+  const colors = fighter.colors;
+  const hurt = now < fighter.hitUntil;
+  const attackAge = fighter.attack ? now - fighter.attack.startedAt : 0;
+  const attacking = fighter.attack && attackAge > 100 && attackAge < 330;
+  const heavy = fighter.attack?.type === "heavy";
+
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.strokeStyle = hurt ? "#f5c46e" : "#14191d";
+  context.lineWidth = 15;
+  context.beginPath();
+  context.moveTo(-8, -56);
+  context.lineTo(-14, -30 + bob);
+  context.lineTo(-13, -5);
+  context.moveTo(9, -56);
+  context.lineTo(15, -29 - bob);
+  context.lineTo(18, -5);
+  context.stroke();
+  context.fillStyle = colors.secondary;
+  context.fillRect(-25, -7, 20, 7);
+  context.fillStyle = "#161b20";
+  context.fillRect(7, -7, 21, 7);
+  context.fillStyle = colors.accent;
+  context.fillRect(9, -5, 9, 2);
+
+  const torso = context.createLinearGradient(-24, -120, 25, -55);
+  torso.addColorStop(0, colors.secondary);
+  torso.addColorStop(0.28, colors.primary);
+  torso.addColorStop(1, "#19242b");
+  context.fillStyle = torso;
+  context.strokeStyle = "#12181c";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(-18, -119);
+  context.lineTo(-26, -104);
+  context.lineTo(-19, -68);
+  context.lineTo(-12, -57);
+  context.lineTo(14, -57);
+  context.lineTo(23, -72);
+  context.lineTo(26, -105);
+  context.lineTo(15, -119);
+  context.closePath();
+  context.fill();
+  context.stroke();
+  context.fillStyle = colors.accent;
+  context.beginPath();
+  context.moveTo(-16, -111);
+  context.lineTo(-7, -115);
+  context.lineTo(-2, -74);
+  context.lineTo(-13, -77);
+  context.closePath();
+  context.fill();
+  context.fillStyle = "rgb(12 19 24 / 76%)";
+  context.fillRect(-13, -96, 27, 16);
+  context.strokeStyle = "rgb(242 226 198 / 46%)";
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.moveTo(-11, -92);
+  context.lineTo(10, -92);
+  context.moveTo(-10, -86);
+  context.lineTo(8, -86);
+  context.stroke();
+
+  const frontFist = attacking ? (heavy ? 63 : 52) : fighter.blocking ? 24 : 34;
+  const frontY = fighter.blocking ? -124 : -101;
+  context.strokeStyle = "#171b20";
+  context.lineWidth = 16;
+  context.beginPath();
+  context.moveTo(-16, -107);
+  context.lineTo(-32, -91);
+  context.lineTo(-22, -79);
+  context.moveTo(17, -108);
+  context.lineTo(attacking ? frontFist - 12 : 22, attacking ? frontY + 2 : frontY + 15);
+  context.lineTo(frontFist, frontY);
+  context.stroke();
+  context.fillStyle = colors.secondary;
+  context.beginPath();
+  context.arc(frontFist, frontY, 10, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = colors.accent;
+  context.lineWidth = 2;
+  context.beginPath();
+  context.arc(frontFist, frontY, 6, 0, Math.PI * 1.6);
+  context.stroke();
+  context.fillStyle = colors.secondary;
+  context.beginPath();
+  context.arc(-22, -79, 9, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = colors.skin;
+  context.beginPath();
+  context.ellipse(3, -139, 16, 20, -0.08, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = colors.primary;
+  context.beginPath();
+  if (colors.helmet) {
+    context.moveTo(-14, -145);
+    context.quadraticCurveTo(-12, -167, 8, -160);
+    context.quadraticCurveTo(20, -154, 19, -139);
+    context.lineTo(11, -143);
+    context.lineTo(-13, -139);
+  } else {
+    context.moveTo(-13, -145);
+    context.quadraticCurveTo(-7, -163, 11, -157);
+    context.lineTo(18, -146);
+    context.lineTo(9, -148);
+  }
+  context.closePath();
+  context.fill();
+  context.fillStyle = colors.accent;
+  context.fillRect(5, -146, 12, 3);
+  context.fillStyle = "#10171b";
+  context.fillRect(10, -132, 7, 3);
+
+  if (attacking) {
+    context.strokeStyle = heavy ? "rgb(245 196 110 / 76%)" : "rgb(236 231 211 / 54%)";
+    context.lineWidth = heavy ? 4 : 2;
+    context.beginPath();
+    context.arc(frontFist + 8, frontY, heavy ? 25 : 17, -1.1, 0.9);
+    context.stroke();
+  }
+  context.restore();
+}
+
+function drawFighterImpact(context, effect, now) {
+  const progress = 1 - (effect.expiresAt - now) / 320;
+  context.save();
+  context.globalAlpha = Math.max(0, 1 - progress);
+  context.strokeStyle = effect.color;
+  context.lineWidth = 3 - progress;
+  for (let ray = 0; ray < 7; ray++) {
+    const angle = ray * Math.PI * 2 / 7;
+    const inner = 5 + progress * 8;
+    const outer = 15 + progress * 17;
+    context.beginPath();
+    context.moveTo(effect.x + Math.cos(angle) * inner, effect.y + Math.sin(angle) * inner);
+    context.lineTo(effect.x + Math.cos(angle) * outer, effect.y + Math.sin(angle) * outer);
+    context.stroke();
+  }
+  context.restore();
 }
 
 function startSolitaireGame() {

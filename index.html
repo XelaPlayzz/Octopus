@@ -80,6 +80,13 @@
             <button id="poker-start-button" class="mini-game-button" type="button">PLAY POKER <span aria-hidden="true">→</span></button>
           </article>
           <article class="game-card">
+            <p class="game-card-icon fighter-card-icon" aria-hidden="true">✹</p>
+            <p class="eyebrow">ROOFTOP RUMBLE</p>
+            <h2>Rooftop Brawl</h2>
+            <p class="game-card-description">Outfight a rival in a cinematic one-on-one clash above the city.</p>
+            <button id="fighter-start-button" class="mini-game-button" type="button">ENTER THE ARENA <span aria-hidden="true">→</span></button>
+          </article>
+          <article class="game-card">
             <p class="game-card-icon" aria-hidden="true">♣</p>
             <p class="eyebrow">KLONDIKE</p>
             <h2>Solitaire</h2>
@@ -162,6 +169,44 @@
               <button id="poker-next-hand" class="mini-game-button" type="button" hidden>DEAL NEXT HAND</button>
             </div>
           </div>
+        </div>
+
+        <div id="fighter-game" class="minigame-play fighter-game" aria-labelledby="fighter-title" hidden>
+          <div class="game-heading-row">
+            <div>
+              <p class="eyebrow">ORIGINAL ARCADE FIGHTER</p>
+              <h2 id="fighter-title" tabindex="-1">Rooftop Brawl</h2>
+            </div>
+            <button id="fighter-exit-button" class="text-button" type="button">← ALL GAMES</button>
+          </div>
+          <div class="fighter-hud">
+            <div class="fighter-health-card">
+              <div class="fighter-name-row"><strong>RIVET</strong><span>RESCUE TECH</span></div>
+              <div class="fighter-health-track"><div id="fighter-player-health" class="fighter-health-fill player-health"></div></div>
+            </div>
+            <div id="fighter-round" class="fighter-round">60</div>
+            <div class="fighter-health-card rival-health-card">
+              <div class="fighter-name-row"><span>KINETIC RUNNER</span><strong>SWITCHBACK</strong></div>
+              <div class="fighter-health-track"><div id="fighter-opponent-health" class="fighter-health-fill opponent-health"></div></div>
+            </div>
+          </div>
+          <div class="fighter-arena">
+            <canvas id="fighter-canvas" width="960" height="400" role="img" aria-label="Rivet faces Switchback on a rain-swept city rooftop"></canvas>
+          </div>
+          <p id="fighter-status" class="game-status fighter-status" role="status">Move with A/D or the arrow keys. Land hits before time runs out.</p>
+          <div class="fighter-controls" aria-label="Fighting controls">
+            <div class="fighter-movement-controls">
+              <button class="fighter-control" type="button" data-fighter-action="left" aria-label="Move left">←</button>
+              <button class="fighter-control" type="button" data-fighter-action="right" aria-label="Move right">→</button>
+              <button class="fighter-control" type="button" data-fighter-action="jump" aria-label="Jump">JUMP</button>
+              <button class="fighter-control" type="button" data-fighter-action="block" aria-label="Hold to block">GUARD</button>
+            </div>
+            <div class="fighter-attack-controls">
+              <button class="fighter-control fighter-light-hit" type="button" data-fighter-action="light" aria-label="Quick strike, J key">QUICK · J</button>
+              <button class="fighter-control fighter-heavy-hit" type="button" data-fighter-action="heavy" aria-label="Power strike, K key">POWER · K</button>
+            </div>
+          </div>
+          <button id="fighter-restart-button" class="mini-game-button fighter-restart" type="button">FIGHT AGAIN <span aria-hidden="true">↻</span></button>
         </div>
 
         <div id="solitaire-game" class="minigame-play" aria-labelledby="solitaire-title" hidden>

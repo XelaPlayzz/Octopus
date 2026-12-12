@@ -294,6 +294,29 @@ button.solitaire-pile:hover:not(:disabled) { border-color: #70966e; }
 .poker-actions .poker-raise { background: linear-gradient(#e9c278, #b88137); }
 .poker-actions .poker-raise:hover:not(:disabled) { background: linear-gradient(#f4d89a, #c8954e); }
 
+.fighter-game { padding-top: 24px; }
+.fighter-hud { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); align-items: center; gap: 14px; margin: 22px 0 12px; }
+.fighter-health-card { min-width: 0; padding: 10px 12px; border: 1px solid #3c5157; border-radius: 7px; background: linear-gradient(145deg, #1a2a31, #111b22); box-shadow: inset 0 1px rgb(255 255 255 / 4%); }
+.fighter-name-row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: #e9eee8; font-family: Georgia, "Times New Roman", serif; font-size: 11px; letter-spacing: .12em; }
+.fighter-name-row span { overflow: hidden; color: #91a2a2; font-family: var(--mono); font-size: 8px; letter-spacing: .08em; text-overflow: ellipsis; white-space: nowrap; }
+.fighter-health-track { height: 9px; overflow: hidden; border: 1px solid #070c10; border-radius: 99px; background: #080e13; }
+.fighter-health-fill { width: 100%; height: 100%; border-radius: inherit; transition: width .18s ease; }
+.player-health { background: linear-gradient(90deg, #d88442, #f3c26c); box-shadow: 0 0 12px rgb(243 194 108 / 32%); }
+.opponent-health { background: linear-gradient(90deg, #527d86, #9bd5c5); box-shadow: 0 0 12px rgb(155 213 197 / 28%); }
+.fighter-round { display: grid; width: 48px; height: 48px; place-items: center; border: 1px solid #b78a54; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #35434a, #111b21 70%); box-shadow: 0 0 18px rgb(206 159 99 / 16%); color: #f0d7a8; font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-weight: 700; }
+.fighter-arena { overflow: hidden; border: 1px solid #53656a; border-radius: 9px; background: #0c151d; box-shadow: 0 16px 38px rgb(0 0 0 / 35%), inset 0 0 0 3px rgb(224 232 218 / 4%); }
+#fighter-canvas { display: block; width: 100%; height: auto; }
+.fighter-status { min-height: 24px; margin: 13px 0 9px; color: #d3dddb; text-align: center; }
+.fighter-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.fighter-movement-controls, .fighter-attack-controls { display: flex; flex-wrap: wrap; gap: 7px; }
+.fighter-control { min-width: 44px; min-height: 40px; padding: 0 12px; border: 1px solid #3e5157; border-radius: 6px; background: linear-gradient(#24343b, #17242b); color: #d9e3df; cursor: pointer; font-family: var(--mono); font-size: 10px; font-weight: 700; touch-action: none; user-select: none; }
+.fighter-control:hover { border-color: #70878a; background: #2a3d44; }
+.fighter-control:active { transform: translateY(1px); }
+.fighter-control:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.fighter-light-hit { border-color: #a76e3d; background: linear-gradient(#493222, #2d2119); color: #f1c891; }
+.fighter-heavy-hit { border-color: #9e7750; background: linear-gradient(#624629, #392819); color: #f5d38e; }
+.fighter-restart { margin-top: 15px; }
+
 footer {
   display: flex;
   justify-content: space-between;
