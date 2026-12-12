@@ -18,7 +18,11 @@ const memoryPairSet = [
   { symbol: "🐙", name: "octopus" },
   { symbol: "⚽", name: "soccer ball" },
   { symbol: "🌻", name: "sunflower" },
-  { symbol: "🎸", name: "guitar" }
+  { symbol: "🎸", name: "guitar" },
+  { symbol: "🐳", name: "whale" },
+  { symbol: "🍓", name: "strawberry" },
+  { symbol: "🌙", name: "moon" },
+  { symbol: "📚", name: "books" }
 ];
 
 let cards = [];
@@ -61,7 +65,7 @@ function startMemoryGame() {
   moves = 0;
   matchedPairs = 0;
   boardLocked = false;
-  memoryStatus.textContent = "Find all eight pairs.";
+  memoryStatus.textContent = `Find all ${memoryPairSet.length} pairs.`;
   minigameLibrary.hidden = true;
   memoryGame.hidden = false;
   updateMemoryStats();
