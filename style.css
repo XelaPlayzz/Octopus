@@ -323,7 +323,7 @@ button.solitaire-pile:hover:not(:disabled) { border-color: #70966e; }
 .fighter-game .game-heading-row h2 { color: #f4e4ba; font-family: "Courier New", monospace; font-size: clamp(20px, 3vw, 27px); font-weight: 900; letter-spacing: .07em; text-shadow: 3px 3px #34446f, 5px 5px #11182a; text-transform: uppercase; }
 .fighter-arena { position: relative; overflow: hidden; border: 3px solid #607494; border-radius: 0; background: #0c151d; box-shadow: 5px 5px 0 #0b1322, 0 0 22px rgb(94 163 222 / 13%); }
 .fighter-arena::after { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 3px, rgb(4 8 18 / 12%) 3px 4px); content: ""; pointer-events: none; }
-#fighter-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+#fighter-canvas { display: block; width: 100%; height: auto; image-rendering: auto; }
 .fighter-status { min-height: 24px; margin: 13px 0 9px; color: #d3dddb; text-align: center; }
 .fighter-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .fighter-movement-controls, .fighter-attack-controls { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -333,8 +333,11 @@ button.solitaire-pile:hover:not(:disabled) { border-color: #70966e; }
 .fighter-control:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
 .fighter-light-hit { border-color: #41c5d3; background: linear-gradient(#38c7d2, #2586b2); color: #071d2c; }
 .fighter-heavy-hit { border-color: #f19b53; background: linear-gradient(#ffd16e, #f07952); color: #301b26; }
+.fighter-special-hit { border-color: #a884ec; background: linear-gradient(#c9a9ff, #795bd2); color: #17112b; }
 .fighter-control.fighter-light-hit:hover { background: linear-gradient(#59e0e1, #32a6ce); }
 .fighter-control.fighter-heavy-hit:hover { background: linear-gradient(#ffe49a, #ff916b); }
+.fighter-control.fighter-special-hit:hover { background: linear-gradient(#dfcaff, #9a7ce8); }
+.fighter-control:disabled { cursor: not-allowed; filter: saturate(.48); opacity: .7; }
 .fighter-restart { margin-top: 15px; }
 
 footer {

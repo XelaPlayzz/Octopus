@@ -214,7 +214,7 @@
           <div class="fighter-arena">
             <canvas id="fighter-canvas" width="960" height="400" role="img" aria-label="Rivet faces Switchback on a rain-swept city rooftop"></canvas>
           </div>
-          <p id="fighter-status" class="game-status fighter-status" role="status">Move with A/D or the arrow keys. Land hits before time runs out.</p>
+          <p id="fighter-status" class="game-status fighter-status" role="status">Move with A/D · J quick · K power · I special · L guard · P new round.</p>
           <div class="fighter-controls" aria-label="Fighting controls">
             <div class="fighter-movement-controls">
               <button class="fighter-control" type="button" data-fighter-action="left" aria-label="Move left">←</button>
@@ -225,9 +225,10 @@
             <div class="fighter-attack-controls">
               <button class="fighter-control fighter-light-hit" type="button" data-fighter-action="light" aria-label="Quick strike, J key">QUICK · J</button>
               <button class="fighter-control fighter-heavy-hit" type="button" data-fighter-action="heavy" aria-label="Power strike, K key">POWER · K</button>
+              <button id="fighter-special-button" class="fighter-control fighter-special-hit" type="button" data-fighter-action="special" aria-label="Special move, I key">SPECIAL · I</button>
             </div>
           </div>
-          <button id="fighter-restart-button" class="mini-game-button fighter-restart" type="button">FIGHT AGAIN <span aria-hidden="true">↻</span></button>
+          <button id="fighter-restart-button" class="mini-game-button fighter-restart" type="button">FIGHT AGAIN · P <span aria-hidden="true">↻</span></button>
         </div>
 
         <div id="solitaire-game" class="minigame-play" aria-labelledby="solitaire-title" hidden>
