@@ -8,9 +8,12 @@ Open `index.html` in a browser. Choose a category and point value, then enter yo
 
 The board and its five categories are generated from the local calendar date, so they refresh at midnight local time. Code Breaker fetches a batch of random words from the [Random Word API](https://random-word-api.vercel.app/) and saves them for that day's board. An internet connection is needed to refresh the word list; if the service is unavailable, the game uses its built-in backup list.
 
+Select **MINI-GAMES** to play Memory Match. Find all eight pairs; each round is shuffled and your turn count is tracked separately from the daily quiz score.
+
 ## Customize
 
 Edit the category list and clue generators in `game.js`. The pool includes Marvel, DC, Harry Potter, Pokémon, LEGO, drinks, foods, countries, colors, and more. The layout and colors are in `style.css`.
+Memory Match and the mini-game navigation are in `minigames.js`.
 
 ## Unlimited Edition
 

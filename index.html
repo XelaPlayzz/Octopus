@@ -7,6 +7,7 @@
     <title>Octo — Daily Quiz</title>
     <link rel="stylesheet" href="style.css">
     <script src="game.js" defer></script>
+    <script src="minigames.js" defer></script>
   </head>
   <body>
     <main class="app">
@@ -25,7 +26,12 @@
         </div>
       </header>
 
-      <section class="intro">
+      <nav class="mode-nav" aria-label="Game modes">
+        <button class="mode-button" type="button" data-view="daily" aria-pressed="true">DAILY QUIZ</button>
+        <button class="mode-button" type="button" data-view="minigames" aria-pressed="false">MINI-GAMES</button>
+      </nav>
+
+      <section id="daily-intro" class="intro">
         <p class="eyebrow">A FRESH BOARD, EVERY DAY</p>
         <h1>Pick a category.<br><span>Make your play.</span></h1>
         <p class="intro-copy">Choose a point value, solve the clue, and see how high you can score. Your board refreshes daily.</p>
@@ -38,10 +44,45 @@
         </div>
       </section>
 
-      <section class="board-section" aria-label="Daily quiz board">
+      <section id="daily-board-section" class="board-section" aria-label="Daily quiz board">
         <p id="board-status" class="board-note" role="status">Loading today's word list…</p>
         <div id="board" class="board" hidden></div>
         <p class="board-note"><span aria-hidden="true">✦</span> Five categories chosen from a growing pool. Five clues each. The mix changes daily.</p>
+      </section>
+
+      <section id="minigames-view" class="minigames-view" aria-labelledby="minigames-heading" hidden>
+        <div class="mini-header">
+          <p class="eyebrow">QUICK PLAYS</p>
+          <h1 id="minigames-heading" tabindex="-1">Take a quick break.</h1>
+          <p class="intro-copy">Little games for curious minds. Pick one and play a round.</p>
+        </div>
+
+        <div id="minigame-library" class="minigame-library">
+          <article class="game-card">
+            <p class="game-card-icon" aria-hidden="true">✦</p>
+            <p class="eyebrow">FOCUS & MEMORY</p>
+            <h2>Memory Match</h2>
+            <p class="game-card-description">Flip the cards and find all eight matching pairs in as few turns as you can.</p>
+            <button id="memory-start-button" class="mini-game-button" type="button">PLAY MEMORY MATCH <span aria-hidden="true">→</span></button>
+          </article>
+        </div>
+
+        <div id="memory-game" class="memory-game" aria-labelledby="memory-title" hidden>
+          <div class="memory-heading-row">
+            <div>
+              <p class="eyebrow">FOCUS & MEMORY</p>
+              <h2 id="memory-title">Memory Match</h2>
+            </div>
+            <button id="memory-exit-button" class="text-button" type="button">← ALL GAMES</button>
+          </div>
+          <div class="memory-stats">
+            <span id="memory-moves">0 turns</span>
+            <span id="memory-pairs">0 / 8 pairs</span>
+          </div>
+          <p id="memory-status" class="memory-status" role="status">Find all eight pairs.</p>
+          <div id="memory-board" class="memory-board" aria-label="Memory Match cards"></div>
+          <button id="memory-restart-button" class="mini-game-button memory-restart" type="button">NEW ROUND <span aria-hidden="true">↻</span></button>
+        </div>
       </section>
 
       <footer>
